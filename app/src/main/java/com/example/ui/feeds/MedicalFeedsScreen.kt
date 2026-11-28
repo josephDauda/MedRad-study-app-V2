@@ -112,6 +112,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
     var membersDialog by remember { mutableStateOf(false) }
     var activityDialog by remember { mutableStateOf(false) }
     var focusedPostId by remember { mutableStateOf("") }
+    var isFeedAdmin by remember { mutableStateOf(false) }
     var editingPost by remember { mutableStateOf<FeedPost?>(null) }
     var deletingPost by remember { mutableStateOf<FeedPost?>(null) }
     var reportingPost by remember { mutableStateOf<FeedPost?>(null) }
@@ -206,6 +207,16 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
         if (!json.optBoolean("ok")) throw IllegalStateException(json.optString("error", "Action was unsuccessful"))
         message = "Updated successfully"
         refresh()
+    }
+
+    LaunchedEffect(client.getUserId()) {
+        val userId = client.getUserId()
+        if (!userId.isNullOrBlank()) {
+            runCatching {
+                val rows = JSONArray(client.restGet("profiles?select=app_role&id=eq.$userId&limit=1").getOrElse { throw it })
+                isFeedAdmin = rows.optJSONObject(0)?.optString("app_role")?.equals("admin", true) == true
+            }
+        }
     }
 
     LaunchedEffect(category, discipline, type, sort, search, focusedPostId) {
@@ -490,7 +501,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
                         Column(Modifier.weight(1f).padding(start = 10.dp)) { Text(post.author, fontWeight = FontWeight.Bold); Text(listOf(post.department, post.level).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { "MedRad community" }, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall) }
                         if (!post.isMine && !post.authorProfileId.isNullOrBlank()) TextButton(onClick = { scope.launch { try { invokeAction("toggle_follow_author", JSONObject().put("targetProfileId", post.authorProfileId)) } catch (e: Exception) { message = e.message } } }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(if (post.followingAuthor) "Following" else "Follow", style = MaterialTheme.typography.labelMedium) }
                         if (post.featured) Surface(color = WarningAmber.copy(alpha = .12f), shape = RoundedCornerShape(8.dp)) { Text("FEATURED", Modifier.padding(6.dp), color = WarningAmber, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold) }
-                        Box { IconButton(onClick = { postMenuOpen = true }) { Icon(Icons.Default.MoreVert, "Post options") }; DropdownMenu(expanded = postMenuOpen, onDismissRequest = { postMenuOpen = false }) { if (post.isMine) { DropdownMenuItem(text = { Text("Edit post") }, onClick = { postMenuOpen = false; editingPost = post }); DropdownMenuItem(text = { Text("Delete post", color = MaterialTheme.colorScheme.error) }, onClick = { postMenuOpen = false; deletingPost = post }) } else DropdownMenuItem(text = { Text("Report post") }, onClick = { postMenuOpen = false; reportingPost = post }) } }
+                        Box { IconButton(onClick = { postMenuOpen = true }) { Icon(Icons.Default.MoreVert, "Post options") }; DropdownMenu(expanded = postMenuOpen, onDismissRequest = { postMenuOpen = false }) { if (post.isMine) { DropdownMenuItem(text = { Text("Edit post") }, onClick = { postMenuOpen = false; editingPost = post }); DropdownMenuItem(text = { Text("Delete post", color = MaterialTheme.colorScheme.error) }, onClick = { postMenuOpen = false; deletingPost = post }) } else DropdownMenuItem(text = { Text("Report post") }, onClick = { postMenuOpen = false; reportingPost = post }); if (isFeedAdmin) DropdownMenuItem(text = { Text(if (post.featured) "Unpin featured post" else "Pin featured post") }, onClick = { postMenuOpen = false; scope.launch { try { invokeAction("admin_toggle_post_feature", JSONObject().put("postId", post.id).put("isFeatured", !post.featured).put("isAnnouncement", !post.featured)) } catch (e: Exception) { message = e.message } } }) } }
                     }
                     Surface(color = MedicalTeal.copy(alpha = .1f), shape = RoundedCornerShape(8.dp)) { Text(post.category.replace('_', ' '), Modifier.padding(horizontal = 8.dp, vertical = 4.dp), color = MedicalTeal, style = MaterialTheme.typography.labelSmall) }
                     if (post.title.isNotBlank()) Text(post.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
