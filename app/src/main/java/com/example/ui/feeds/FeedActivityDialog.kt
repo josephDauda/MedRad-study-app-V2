@@ -40,7 +40,17 @@ fun FeedActivityDialog(client: SupabaseClient, bridgeToken: String?, onDismiss: 
             items.forEach { n ->
                 Card(onClick = {
                     scope.launch {
-                        runCatching { client.medicalFeedsRequest("mark_feed_notification_read", JSONObject().put("notificationId", n.optString("id")), bridgeToken) }
+                        val markResult = runCatching {
+                            val res = client.medicalFeedsRequest("mark_feed_notification_read", JSONObject().put("notificationId", n.optString("id")), bridgeToken)
+                            val json = JSONObject(res.getOrElse { throw it })
+                            json.optBoolean("ok")
+                        }.getOrDefault(false)
+                        if (markResult) {
+                            items = items.map { item ->
+                                if (item.optString("id") == n.optString("id")) JSONObject(item.toString()).put("isRead", true) else item
+                            }
+                            onUnreadCount(items.count { !it.optBoolean("isRead", it.optBoolean("is_read")) })
+                        }
                         val postId = n.optString("postId", n.optString("post_id"))
                         if (postId.isNotBlank()) { onOpenPost(postId); onDismiss() }
                         else load()
