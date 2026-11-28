@@ -1,0 +1,39 @@
+# Web-to-Android parity ledger
+
+Master: josephDauda/MedRad-study-web main
+Target: josephDauda/MedRad-study-app-V2 feature/web-mobile-parity-audit
+Audit date: 2026-11-28
+
+## Web changes inspected
+- a3913f32 — Add Medics AI and unify academic profiles
+- 8bd13cc3 — Show only verified Supabase members in Scholars directory
+- e46a8ecc — Deploy medical feeds social redesign and profile improvements
+- c9abdff1 — Finalize Medics Study Hub UI and session fixes
+- f95a3ee7 — Fix mobile modal sizing and compact About layout
+- 81249885 — Polish mobile dock icon backgrounds and active state
+- 801cb3ea — Make tutor entry icon clearly visible and polished
+- eab2fa10 / b2afd5a8 — Secure native bearer auth support for Medics AI
+
+## Current Android parity
+| Area | Status | Remaining |
+|---|---|---|
+| Auth/session | Existing | Validate secure edge-function auth, preserve login |
+| Dashboard | Existing | Compare latest web widgets/cards |
+| Courses/CBT | Existing | Topic exam, course filters, library and results audit |
+| Materials | Existing | Reader, format, downloads/links audit |
+| Medical Feeds | Read-only screen | Create/media, likes, comments, saves, follows, activity, reports, post detail, tabs/filters |
+| Discover Scholars | Basic directory/search | Profile detail, follow/connection, editing, verified-user parity |
+| Tutors | Read-only directory | Profiles, booking, payment receipt, booking status/history/cancel, tutor workspace/onboarding/admin |
+| Medics AI | Basic chat modes | Rich Markdown, generated-image rendering, structured responses, fuller web parity |
+| Notifications | Existing | Social feed activity and activity read state |
+| Creative Studio | Missing | Templates, editor, customization, export/save |
+| Admin | Existing console | Feed moderation, categories/reports, tutor/booking management and web-only controls |
+| About/Terms/Premium/Sync | Existing | Compare web copy and behavior |
+| Theme/navigation | Existing | UI parity audit |
+| Skeleton/empty/error/success | Uneven | Consistent polished states |
+
+## Verification standard
+A feature is complete only when real authenticated/backend behavior, loading/empty/error/success states, and build/tests are verified. Preserve existing accounts, auth, database schema/data and production main. Reuse shared backend and secure existing sessions. Record blockers; do not add fake features.
+
+## Sync protocol
+For each web main commit: inspect changed files and feature impact, update this ledger, port affected UI and behavior to native Android, test and build, fix failures, and push the feature branch.
