@@ -249,15 +249,13 @@ fun NotificationsScreen(
   ) { innerPadding ->
     PullToRefreshBox(
       isRefreshing = isRefreshing,
-      onRefresh = {
+            onRefresh = {
         scope.launch {
           isRefreshing = true
           notificationRepository.refreshNotificationsFromCloud(user)
           isRefreshing = false
         }
-            }
-},
-      modifier = Modifier
+      },modifier = Modifier
         .fillMaxSize()
         .padding(innerPadding)
     ) {
@@ -370,6 +368,7 @@ fun NotificationsScreen(
             }
           }
         }
+      }
       }
     }
   }
