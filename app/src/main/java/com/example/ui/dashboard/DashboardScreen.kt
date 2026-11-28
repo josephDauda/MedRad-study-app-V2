@@ -94,6 +94,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import com.example.ui.components.DashboardPageSkeleton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -109,6 +110,9 @@ fun DashboardScreen(
   onNavigateToNotifications: () -> Unit = {},
   onStartPracticeAdvanced: (courseId: Long, questionCount: Int, customTitle: String?, customCode: String?, questionIds: List<Long>) -> Unit = { id, _, _, _, _ -> onStartPractice(id) }
 ) {
+  var showInitialSkeleton by remember { mutableStateOf(true) }
+  LaunchedEffect(Unit) { kotlinx.coroutines.delay(650); showInitialSkeleton = false }
+
   LaunchedEffect(user.id, user.level) {
     dashboardViewModel.loadDashboard(user)
   }
@@ -176,7 +180,7 @@ fun DashboardScreen(
             isDeadlinePassed -> Color(0xFFEF4444).copy(alpha = 0.12f)
             else -> Color(0xFF0F766E).copy(alpha = 0.12f)
           },
-          modifier = Modifier.size(52.dp)
+      modifier = Modifier.size(52.dp)
         ) {
           Box(contentAlignment = Alignment.Center) {
             Icon(
@@ -187,7 +191,7 @@ fun DashboardScreen(
               },
               contentDescription = null,
               tint = if (isDeadlinePassed && !isAlreadyAttempted) Color(0xFFEF4444) else Color(0xFF0F766E),
-              modifier = Modifier.size(28.dp)
+      modifier = Modifier.size(28.dp)
             )
           }
         }
@@ -201,7 +205,7 @@ fun DashboardScreen(
           },
           style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
           textAlign = TextAlign.Center,
-          modifier = Modifier.fillMaxWidth()
+      modifier = Modifier.fillMaxWidth()
         )
       },
       text = {
@@ -213,7 +217,7 @@ fun DashboardScreen(
             shape = RoundedCornerShape(10.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
             border = BorderStroke(1.dp, BorderSubtle),
-            modifier = Modifier.fillMaxWidth()
+      modifier = Modifier.fillMaxWidth()
           ) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
               Text(
@@ -254,7 +258,7 @@ fun DashboardScreen(
           Surface(
             shape = RoundedCornerShape(10.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f),
-            modifier = Modifier.fillMaxWidth()
+      modifier = Modifier.fillMaxWidth()
           ) {
             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
               Text(
@@ -275,7 +279,7 @@ fun DashboardScreen(
               shape = RoundedCornerShape(8.dp),
               color = Color(0xFF0F766E).copy(alpha = 0.12f),
               border = BorderStroke(1.dp, Color(0xFF0F766E).copy(alpha = 0.35f)),
-              modifier = Modifier.fillMaxWidth()
+      modifier = Modifier.fillMaxWidth()
             ) {
               Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
@@ -295,13 +299,13 @@ fun DashboardScreen(
               shape = RoundedCornerShape(8.dp),
               color = Color(0xFFEF4444).copy(alpha = 0.1f),
               border = BorderStroke(1.dp, Color(0xFFEF4444).copy(alpha = 0.3f)),
-              modifier = Modifier.fillMaxWidth()
+      modifier = Modifier.fillMaxWidth()
             ) {
               Text(
                 text = "This examination session has closed. Submissions are no longer accepted for this session.",
                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                 color = Color(0xFFDC2626),
-                modifier = Modifier.padding(10.dp)
+      modifier = Modifier.padding(10.dp)
               )
             }
           } else {
@@ -323,7 +327,7 @@ fun DashboardScreen(
             },
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F766E)),
             shape = RoundedCornerShape(8.dp),
-            modifier = Modifier.testTag("view_mock_result_btn")
+      modifier = Modifier.testTag("view_mock_result_btn")
           ) {
             Text("View Official Result")
           }
@@ -338,7 +342,7 @@ fun DashboardScreen(
             },
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F766E)),
             shape = RoundedCornerShape(8.dp),
-            modifier = Modifier.testTag("start_mock_exam_btn")
+      modifier = Modifier.testTag("start_mock_exam_btn")
           ) {
             Text("Begin Examination")
           }
@@ -361,6 +365,9 @@ fun DashboardScreen(
       onRefresh = { dashboardViewModel.syncWithCloud(user) {} },
       modifier = Modifier.fillMaxSize()
     ) {
+      if (showInitialSkeleton && recentAttempts.isEmpty() && announcements.isEmpty() && activeExams.isEmpty()) {
+        DashboardPageSkeleton()
+      } else {
       Column(
         modifier = Modifier
           .fillMaxSize()
@@ -375,7 +382,7 @@ fun DashboardScreen(
       ) {
         Row(
           verticalAlignment = Alignment.CenterVertically,
-          modifier = Modifier.weight(1f)
+      modifier = Modifier.weight(1f)
         ) {
           // Circular Avatar
           Box(
@@ -404,13 +411,13 @@ fun DashboardScreen(
             Surface(
               shape = RoundedCornerShape(8.dp),
               color = MaterialTheme.colorScheme.surfaceVariant,
-              modifier = Modifier.padding(top = 2.dp)
+      modifier = Modifier.padding(top = 2.dp)
             ) {
               Text(
                 text = "Today, ${SimpleDateFormat("dd MMM", Locale.getDefault()).format(Date())} • ${user.level}",
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+      modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
               )
             }
           }
@@ -421,13 +428,14 @@ fun DashboardScreen(
           onClick = { dashboardViewModel.syncWithCloud(user) {} },
           shape = CircleShape,
           color = MaterialTheme.colorScheme.surfaceVariant,
-          modifier = Modifier.size(40.dp)
+      modifier = Modifier.size(40.dp)
         ) {
           Box(contentAlignment = Alignment.Center) {
             if (isSyncing) {
               CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = ProfessionalBlue)
             } else {
-              Icon(Icons.Default.Sync, contentDescription = "Sync", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+              Icon(Icons.Default.Sync, contentDescription = "Sync", tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.size(20.dp))
             }
           }
         }
@@ -478,7 +486,7 @@ fun DashboardScreen(
                   text = dailySprint.badge,
                   style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                   color = sprintTheme.accentColor,
-                  modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+      modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                 )
               }
 
@@ -572,7 +580,7 @@ fun DashboardScreen(
           text = "View All",
           style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
           color = MaterialTheme.colorScheme.primary,
-          modifier = Modifier.clickable { onNavigateToCourses() }
+      modifier = Modifier.clickable { onNavigateToCourses() }
         )
       }
 
@@ -616,7 +624,7 @@ fun DashboardScreen(
                     text = practiceCard.courseCode.ifBlank { "ANA 201" },
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                     color = Color(0xFFB45309),
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+      modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                   )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -646,14 +654,14 @@ fun DashboardScreen(
                 Surface(
                   shape = CircleShape,
                   color = Color(0xFFB45309),
-                  modifier = Modifier.size(32.dp)
+      modifier = Modifier.size(32.dp)
                 ) {
                   Box(contentAlignment = Alignment.Center) {
                     Icon(
                       Icons.Default.PlayArrow,
                       contentDescription = null,
                       tint = Color.White,
-                      modifier = Modifier.size(18.dp)
+      modifier = Modifier.size(18.dp)
                     )
                   }
                 }
@@ -685,7 +693,7 @@ fun DashboardScreen(
                     text = "PRACTICE CARD",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+      modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                   )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -716,14 +724,14 @@ fun DashboardScreen(
                 Surface(
                   shape = CircleShape,
                   color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                  modifier = Modifier.size(32.dp)
+      modifier = Modifier.size(32.dp)
                 ) {
                   Box(contentAlignment = Alignment.Center) {
                     Icon(
                       Icons.Default.Lock,
                       contentDescription = "Coming Soon",
                       tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                      modifier = Modifier.size(16.dp)
+      modifier = Modifier.size(16.dp)
                     )
                   }
                 }
@@ -826,10 +834,11 @@ fun DashboardScreen(
                 Surface(
                   shape = CircleShape,
                   color = Color(0xFF0F766E),
-                  modifier = Modifier.size(28.dp)
+      modifier = Modifier.size(28.dp)
                 ) {
                   Box(contentAlignment = Alignment.Center) {
-                    Icon(if (isCardAttemptCompleted) Icons.Default.CheckCircle else Icons.Default.Assignment, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                    Icon(if (isCardAttemptCompleted) Icons.Default.CheckCircle else Icons.Default.Assignment, contentDescription = null, tint = Color.White,
+      modifier = Modifier.size(16.dp))
                   }
                 }
               }
@@ -866,10 +875,11 @@ fun DashboardScreen(
                 Surface(
                   shape = CircleShape,
                   color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                  modifier = Modifier.size(28.dp)
+      modifier = Modifier.size(28.dp)
                 ) {
                   Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Lock, contentDescription = "Coming Soon", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Default.Lock, contentDescription = "Coming Soon", tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.size(14.dp))
                   }
                 }
               }
@@ -908,10 +918,11 @@ fun DashboardScreen(
               Surface(
                 shape = CircleShape,
                 color = Color(0xFF3730A3),
-                modifier = Modifier.size(28.dp)
+      modifier = Modifier.size(28.dp)
               ) {
                 Box(contentAlignment = Alignment.Center) {
-                  Icon(Icons.Default.MenuBook, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+                  Icon(Icons.Default.MenuBook, contentDescription = null, tint = Color.White,
+      modifier = Modifier.size(15.dp))
                 }
               }
             }
@@ -942,7 +953,7 @@ fun DashboardScreen(
                 color = MaterialTheme.colorScheme.onSurface
               )
               Text(
-                text = if (user.isPremium || user.role == "ADMIN") "Unlimited questions active (Premium Account)" else "$dailyAllowance / 15 questions remaining today",
+                text = if (user.isPremium || user.role == "ADMIN") "Unlimited practice allowance active" else "$dailyAllowance / 15 questions remaining today",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
               )
@@ -959,7 +970,7 @@ fun DashboardScreen(
             val progress = (dailyAllowance.toFloat() / 15f).coerceIn(0f, 1f)
             LinearProgressIndicator(
               progress = { progress },
-              modifier = Modifier
+      modifier = Modifier
                 .fillMaxWidth()
                 .height(6.dp)
                 .clip(RoundedCornerShape(3.dp)),
@@ -992,7 +1003,8 @@ fun DashboardScreen(
                 .background(MaterialTheme.colorScheme.primary, CircleShape),
               contentAlignment = Alignment.Center
             ) {
-              Icon(Icons.Default.Campaign, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
+              Icon(Icons.Default.Campaign, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary,
+      modifier = Modifier.size(18.dp))
             }
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -1014,7 +1026,7 @@ fun DashboardScreen(
                     text = latestAnn.priority,
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                     color = WarningAmber,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+      modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                   )
                 }
               }
@@ -1046,7 +1058,7 @@ fun DashboardScreen(
             text = "Full Review",
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.clickable {
+      modifier = Modifier.clickable {
               val first = recentAttempts.firstOrNull()
               if (first != null) onNavigateToResults(first.id)
             }
@@ -1091,7 +1103,7 @@ fun DashboardScreen(
                 text = "$percent%",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = if (percent >= 50) SuccessGreen else Color(0xFFEF4444),
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+      modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
               )
             }
           }
@@ -1100,6 +1112,7 @@ fun DashboardScreen(
 
       Spacer(modifier = Modifier.height(24.dp))
     }
+      }
   }
 }
 }
@@ -1149,7 +1162,7 @@ fun WeekdayCalendarStrip() {
             imageVector = Icons.Default.CalendarToday,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(13.dp)
+      modifier = Modifier.size(13.dp)
           )
           Spacer(modifier = Modifier.width(6.dp))
           Text(
@@ -1164,7 +1177,7 @@ fun WeekdayCalendarStrip() {
             Surface(
               shape = RoundedCornerShape(8.dp),
               color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-              modifier = Modifier
+      modifier = Modifier
                 .padding(end = 4.dp)
                 .clickable {
                   weekOffset = 0
@@ -1175,30 +1188,30 @@ fun WeekdayCalendarStrip() {
                 text = "Today",
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 10.sp),
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+      modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
               )
             }
           }
           IconButton(
             onClick = { weekOffset-- },
-            modifier = Modifier.size(26.dp)
+      modifier = Modifier.size(26.dp)
           ) {
             Icon(
               imageVector = Icons.AutoMirrored.Filled.ArrowBack,
               contentDescription = "Previous Week",
               tint = MaterialTheme.colorScheme.onSurfaceVariant,
-              modifier = Modifier.size(14.dp)
+      modifier = Modifier.size(14.dp)
             )
           }
           IconButton(
             onClick = { weekOffset++ },
-            modifier = Modifier.size(26.dp)
+      modifier = Modifier.size(26.dp)
           ) {
             Icon(
               imageVector = Icons.AutoMirrored.Filled.ArrowForward,
               contentDescription = "Next Week",
               tint = MaterialTheme.colorScheme.onSurfaceVariant,
-              modifier = Modifier.size(14.dp)
+      modifier = Modifier.size(14.dp)
             )
           }
         }
@@ -1229,7 +1242,7 @@ fun WeekdayCalendarStrip() {
               Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.fillMaxWidth()
+      modifier = Modifier.fillMaxWidth()
               ) {
                 Column(
                   modifier = Modifier.padding(vertical = 8.dp),

@@ -501,4 +501,61 @@ class SupabaseClient(private val context: Context) {
       Result.failure(e)
     }
   }
+  /** Tutor Booking API requests use the existing Supabase session JWT and the deployed tutor-api Edge Function. */
+  suspend fun tutorApiRequest(action: String, payload: org.json.JSONObject = org.json.JSONObject()): Result<String> = withContext(Dispatchers.IO) {
+    try {
+      val baseUrl = SupabaseConfig.getUrl(context).trimEnd('/')
+      val apiKey = SupabaseConfig.getPublishableKey(context)
+      val requestPayload = org.json.JSONObject(payload.toString()).put("action", action)
+      val (response, body) = executeWithAuthRetry { token ->
+        Request.Builder().url("$baseUrl/functions/v1/tutor-api")
+          .post(requestPayload.toString().toRequestBody(jsonMediaType))
+          .addHeader("apikey", apiKey)
+          .addHeader("Authorization", "Bearer $token")
+          .build()
+      }
+      if (response.isSuccessful) Result.success(body) else Result.failure(Exception("Tutor Booking API HTTP ${response.code}: ${body.take(300)}"))
+    } catch (e: Exception) { Result.failure(e) }
+  }
+
+  /** Medical Feeds API requests use the existing Supabase Edge Function and never change auth state. */
+  suspend fun medicalFeedsRequest(action: String, payload: org.json.JSONObject = org.json.JSONObject(), bridgeToken: String? = null): Result<String> = withContext(Dispatchers.IO) {
+    try {
+      val baseUrl = SupabaseConfig.getUrl(context).trimEnd('/')
+      val apiKey = SupabaseConfig.getPublishableKey(context)
+      val requestPayload = org.json.JSONObject(payload.toString()).put("action", action)
+      val request = Request.Builder().url("$baseUrl/functions/v1/medical-feeds-api")
+        .post(requestPayload.toString().toRequestBody(jsonMediaType))
+        .addHeader("apikey", apiKey)
+        .addHeader("Authorization", "Bearer ${getAuthToken() ?: apiKey}")
+        .apply { if (!bridgeToken.isNullOrBlank()) addHeader("X-Feed-Session", bridgeToken) }
+        .build()
+      val response = okHttpClient.newCall(request).execute()
+      val body = response.body?.string().orEmpty()
+      if (response.isSuccessful) Result.success(body) else Result.failure(Exception("Medical Feeds API HTTP ${response.code}: $body"))
+    } catch (e: Exception) { Result.failure(e) }
+  }
+
+  suspend fun uploadFeedMediaSigned(signature: org.json.JSONObject, bytes: ByteArray, filename: String, mimeType: String): Result<String> = withContext(Dispatchers.IO) {
+    try {
+      val uploadUrl = signature.optString("uploadUrl")
+      if (!uploadUrl.startsWith("https://api.cloudinary.com/")) return@withContext Result.failure(Exception("Invalid Cloudinary upload endpoint"))
+      val form = okhttp3.MultipartBody.Builder().setType(okhttp3.MultipartBody.FORM)
+        .addFormDataPart("file", filename, bytes.toRequestBody((mimeType.ifBlank { "application/octet-stream" }).toMediaType()))
+        .addFormDataPart("api_key", signature.optString("apiKey"))
+        .addFormDataPart("timestamp", signature.optString("timestamp"))
+        .addFormDataPart("signature", signature.optString("signature"))
+        .addFormDataPart("folder", signature.optString("folder"))
+        .addFormDataPart("public_id", signature.optString("publicId"))
+        .addFormDataPart("overwrite", if (signature.optBoolean("overwrite")) "true" else "false")
+        .build()
+      val request = Request.Builder().url(uploadUrl).post(form).build()
+      okHttpClient.newCall(request).execute().use { response ->
+        val body = response.body?.string().orEmpty()
+        if (!response.isSuccessful) Result.failure(Exception("Media upload failed (HTTP ${response.code}): ${body.take(180)}"))
+        else Result.success(body)
+      }
+    } catch (e: Exception) { Result.failure(e) }
+  }
+
 }

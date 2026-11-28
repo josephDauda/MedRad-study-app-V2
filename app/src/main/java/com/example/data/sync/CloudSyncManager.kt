@@ -359,7 +359,9 @@ class CloudSyncManager(
               priority = priority,
               target = target,
               author = author,
-              isPublished = true,
+              senderId = record.optString("sender_id").takeIf { it.isNotBlank() },
+              recipientId = record.optString("recipient_id").takeIf { it.isNotBlank() },
+              isPublished = record.optBoolean("is_published", false),
               createdAt = createdTs,
               updatedAt = updatedTs,
               isSyncedWithCloud = true
