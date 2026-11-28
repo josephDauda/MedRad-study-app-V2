@@ -380,6 +380,11 @@ class AdminRepository(
     return admin.permissions.split(",").any { it.trim().equals(permissionKey.trim(), ignoreCase = true) }
   }
 
+  suspend fun tutorAdminRequest(action: String, payload: org.json.JSONObject = org.json.JSONObject()): Result<String> {
+    val client = supabaseClient ?: return Result.failure(Exception("Supabase client unavailable"))
+    return client.tutorApiRequest(action, payload)
+  }
+
   fun getAllStudents(): Flow<List<UserEntity>> = userDao.getAllStudents()
   fun getAllSubscriptions(): Flow<List<SubscriptionEntity>> = subscriptionDao.getAllSubscriptions()
   suspend fun getAdminById(id: Long): UserEntity? = userDao.getUserById(id)
