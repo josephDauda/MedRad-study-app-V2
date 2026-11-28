@@ -226,11 +226,12 @@ fun CoursesScreen(
   ) { innerPadding ->
     PullToRefreshBox(
       isRefreshing = isSyncing,
-            onRefresh = {
+      onRefresh = {
         coroutineScope.launch {
           cloudSyncManager?.pullLatestFromCloud()
         }
-      },modifier = Modifier
+      },
+      modifier = Modifier
         .fillMaxSize()
         .padding(innerPadding)
     ) {
@@ -259,7 +260,7 @@ fun CoursesScreen(
             Icons.Default.School,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp)
+      modifier = Modifier.size(20.dp)
           )
           Spacer(modifier = Modifier.width(8.dp))
           Column {
@@ -302,7 +303,7 @@ fun CoursesScreen(
               text = lvl,
               style = MaterialTheme.typography.labelSmall.copy(fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal),
               color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+      modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
             )
           }
         }
@@ -337,7 +338,7 @@ fun CoursesScreen(
                 Icon(
                   Icons.Default.School,
                   contentDescription = null,
-                  modifier = Modifier.size(32.dp),
+      modifier = Modifier.size(32.dp),
                   tint = MaterialTheme.colorScheme.primary
                 )
               }
@@ -364,7 +365,8 @@ fun CoursesScreen(
                 },
                 shape = RoundedCornerShape(12.dp)
               ) {
-                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.Refresh, contentDescription = null,
+      modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text("Sync & Check Updates")
               }
@@ -377,7 +379,7 @@ fun CoursesScreen(
           text = "Select Course Hub",
           style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
           color = MaterialTheme.colorScheme.onBackground,
-          modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+      modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
         )
 
         LazyRow(
@@ -398,7 +400,7 @@ fun CoursesScreen(
                 width = if (isSelected) 1.5.dp else 1.dp,
                 color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
               ),
-              modifier = Modifier.height(48.dp)
+      modifier = Modifier.height(48.dp)
             ) {
               Row(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -500,7 +502,7 @@ fun CoursesScreen(
                     Text(
                       text = currentCourse.code,
                       style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                      modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+      modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                   }
                   Text(
@@ -642,14 +644,15 @@ fun CoursesScreen(
                     Spacer(modifier = Modifier.height(14.dp))
                     Button(
                       onClick = { onStartCoursePractice(currentCourse.id, currentCourse.code, currentCourse.title, true) },
-                      modifier = Modifier.fillMaxWidth().height(46.dp),
+      modifier = Modifier.fillMaxWidth().height(46.dp),
                       colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
                       ),
                       shape = RoundedCornerShape(10.dp)
                     ) {
-                      Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                      Icon(Icons.Default.PlayArrow, contentDescription = null,
+      modifier = Modifier.size(18.dp))
                       Spacer(modifier = Modifier.width(6.dp))
                       Text("Launch CBT Practice (${currentCourse.code})")
                     }
@@ -662,7 +665,7 @@ fun CoursesScreen(
                   text = "Published Continuous Assessments & Mock Exams (${courseExams.size})",
                   style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                   color = MaterialTheme.colorScheme.onBackground,
-                  modifier = Modifier.padding(top = 8.dp)
+      modifier = Modifier.padding(top = 8.dp)
                 )
               }
 
@@ -700,7 +703,7 @@ fun CoursesScreen(
                             text = if (exam.isPremium) "PREMIUM" else "ACTIVE",
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = if (exam.isPremium) WarningAmber else SuccessGreen,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+      modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                           )
                         }
                       }
@@ -796,7 +799,8 @@ fun CoursesScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                       ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically,
+      modifier = Modifier.weight(1f)) {
                           Box(
                             modifier = Modifier
                               .size(32.dp)
@@ -834,7 +838,7 @@ fun CoursesScreen(
                             Icons.Default.MenuBook,
                             contentDescription = "Read Syllabus Notes",
                             tint = ProfessionalBlue,
-                            modifier = Modifier.size(20.dp)
+      modifier = Modifier.size(20.dp)
                           )
                         }
                       }
@@ -882,7 +886,7 @@ fun CoursesScreen(
             Text(
               text = if (mat.isPremium) "PREMIUM ARCHIVE" else "DEPARTMENTAL STUDY NOTE",
               style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 9.sp),
-              modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+      modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
             )
           }
 
@@ -933,14 +937,15 @@ fun CoursesScreen(
             onClick = {
               openExternalUrl(context, mat.externalUrl)
             },
-            modifier = Modifier.fillMaxWidth().height(46.dp),
+      modifier = Modifier.fillMaxWidth().height(46.dp),
             colors = ButtonDefaults.buttonColors(
               containerColor = MaterialTheme.colorScheme.secondary,
               contentColor = MaterialTheme.colorScheme.onSecondary
             ),
             shape = RoundedCornerShape(10.dp)
           ) {
-            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null,
+      modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Text("Open Attached Resource / Drive")
           }
@@ -950,7 +955,7 @@ fun CoursesScreen(
 
         Button(
           onClick = { viewingMaterial = null },
-          modifier = Modifier.fillMaxWidth().height(48.dp),
+      modifier = Modifier.fillMaxWidth().height(48.dp),
           colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary
@@ -991,7 +996,7 @@ fun CoursesScreen(
             Text(
               text = "MODULE / TOPIC #${topic.orderIndex}",
               style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 9.sp),
-              modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+      modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
             )
           }
 
@@ -1041,7 +1046,7 @@ fun CoursesScreen(
 
         Button(
           onClick = { viewingTopic = null },
-          modifier = Modifier.fillMaxWidth().height(48.dp),
+      modifier = Modifier.fillMaxWidth().height(48.dp),
           colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary
@@ -1061,7 +1066,8 @@ fun CoursesScreen(
     AlertDialog(
       onDismissRequest = { showLockedDialog = false },
       icon = {
-        Icon(Icons.Default.Lock, contentDescription = null, tint = WarningAmber, modifier = Modifier.size(36.dp))
+        Icon(Icons.Default.Lock, contentDescription = null, tint = WarningAmber,
+      modifier = Modifier.size(36.dp))
       },
       title = {
         Text("Premium Study Material", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
@@ -1114,7 +1120,7 @@ fun GoogleDriveLibraryCard(
         Row(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(8.dp),
-          modifier = Modifier.weight(1f, fill = false)
+      modifier = Modifier.weight(1f, fill = false)
         ) {
           Surface(
             shape = RoundedCornerShape(8.dp),
@@ -1124,7 +1130,7 @@ fun GoogleDriveLibraryCard(
               text = library.courseCode.ifBlank { "ANA 201" },
               style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
               color = MaterialTheme.colorScheme.onPrimaryContainer,
-              modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+      modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
             )
           }
 
@@ -1136,7 +1142,7 @@ fun GoogleDriveLibraryCard(
               text = "Google Drive Archive",
               style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium),
               color = MaterialTheme.colorScheme.onSecondaryContainer,
-              modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+      modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
             )
           }
         }
@@ -1179,14 +1185,14 @@ fun GoogleDriveLibraryCard(
           shape = RoundedCornerShape(14.dp),
           color = ProfessionalBlue.copy(alpha = 0.12f),
           border = BorderStroke(1.dp, ProfessionalBlue.copy(alpha = 0.25f)),
-          modifier = Modifier.size(52.dp)
+      modifier = Modifier.size(52.dp)
         ) {
           Box(contentAlignment = Alignment.Center) {
             Icon(
               imageVector = Icons.Default.FolderShared,
               contentDescription = "Google Drive Folder",
               tint = ProfessionalBlue,
-              modifier = Modifier.size(28.dp)
+      modifier = Modifier.size(28.dp)
             )
           }
         }
@@ -1232,7 +1238,7 @@ fun GoogleDriveLibraryCard(
       // 3. Bottom Action Bar: Open Library Button with High Touch-Target & Ripple
       Button(
         onClick = onOpen,
-        modifier = Modifier
+      modifier = Modifier
           .fillMaxWidth()
           .height(48.dp)
           .testTag("open_library_button_${library.id}"),
@@ -1245,7 +1251,7 @@ fun GoogleDriveLibraryCard(
         Icon(
           Icons.AutoMirrored.Filled.OpenInNew,
           contentDescription = "Open in Google Drive",
-          modifier = Modifier.size(18.dp)
+      modifier = Modifier.size(18.dp)
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
@@ -1291,7 +1297,7 @@ fun CourseMaterialCard(
             text = if (material.isPremium) "PREMIUM" else "FREE",
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 9.sp),
             color = if (material.isPremium) WarningAmber else SuccessGreen,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+      modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
           )
         }
 
@@ -1309,10 +1315,11 @@ fun CourseMaterialCard(
           text = material.title,
           style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
           color = MaterialTheme.colorScheme.onSurface,
-          modifier = Modifier.weight(1f)
+      modifier = Modifier.weight(1f)
         )
         if (isLocked) {
-          Icon(Icons.Default.Lock, contentDescription = "Locked", tint = WarningAmber, modifier = Modifier.size(18.dp))
+          Icon(Icons.Default.Lock, contentDescription = "Locked", tint = WarningAmber,
+      modifier = Modifier.size(18.dp))
         }
       }
 
@@ -1333,7 +1340,8 @@ fun CourseMaterialCard(
             .clickable { onOpenExternal() },
           verticalAlignment = Alignment.CenterVertically
         ) {
-          Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = ProfessionalBlue, modifier = Modifier.size(16.dp))
+          Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = ProfessionalBlue,
+      modifier = Modifier.size(16.dp))
           Spacer(modifier = Modifier.width(6.dp))
           Text(
             text = "External Cloud Resource Attached",
@@ -1363,7 +1371,8 @@ fun EmptySectionCard(
         .padding(24.dp),
       horizontalAlignment = Alignment.CenterHorizontally
     ) {
-      Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(36.dp))
+      Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.size(36.dp))
       Spacer(modifier = Modifier.height(8.dp))
       Text(
         text = message,
