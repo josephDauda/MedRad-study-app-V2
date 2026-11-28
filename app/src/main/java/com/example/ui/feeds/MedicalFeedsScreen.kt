@@ -111,6 +111,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
     var pendingAction by remember { mutableStateOf<Pair<String, JSONObject>?>(null) }
     var composer by remember { mutableStateOf(false) }
     var membersDialog by remember { mutableStateOf(false) }
+    var selectedCommunityProfileId by remember { mutableStateOf<String?>(null) }
     var myProfileDialog by remember { mutableStateOf(false) }
     var activityDialog by remember { mutableStateOf(false) }
     var focusedPostId by remember { mutableStateOf("") }
@@ -229,7 +230,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
         } else refresh()
     }
 
-    if (membersDialog) CommunityMembersDialog(client, bridgeToken, onDismiss = { membersDialog = false }, onFollow = { profileId -> invokeAction("toggle_follow_author", JSONObject().put("targetProfileId", profileId)) })
+    if (membersDialog) CommunityMembersDialog(client, bridgeToken, initialProfileId = selectedCommunityProfileId, onDismiss = { membersDialog = false; selectedCommunityProfileId = null }, onFollow = { profileId -> invokeAction("toggle_follow_author", JSONObject().put("targetProfileId", profileId)) })
     if (myProfileDialog) MyCommunityProfileDialog(client, bridgeToken, onDismiss = { myProfileDialog = false }, onBridge = { token, expiry -> bridgeToken = token; bridgeExpiry = expiry }, onSaved = { scope.launch { refreshMyCommunityProfile() } })
     if (activityDialog) FeedActivityDialog(client, bridgeToken, onDismiss = { activityDialog = false }, onOpenPost = { postId -> focusedPostId = postId; sort = "latest"; category = "all"; discipline = "ALL"; type = "ALL"; search = "" })
 
@@ -526,7 +527,10 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Surface(shape = CircleShape, color = MedicalTeal.copy(alpha = .12f), modifier = Modifier.size(42.dp)) { Box(contentAlignment = Alignment.Center) { Text(post.author.split(" ").take(2).mapNotNull { it.firstOrNull() }.joinToString("").uppercase().take(2), fontWeight = FontWeight.Bold, color = MedicalTeal) } }
-                        Column(Modifier.weight(1f).padding(start = 10.dp)) { Text(post.author, fontWeight = FontWeight.Bold); Text(listOf(post.department, post.level).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { "MedRad community" }, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall) }
+                        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                            TextButton(onClick = { if (!post.authorProfileId.isNullOrBlank()) { selectedCommunityProfileId = post.authorProfileId; membersDialog = true } }, contentPadding = PaddingValues(0.dp), enabled = !post.authorProfileId.isNullOrBlank()) { Text(post.author, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) }
+                            Text(listOf(post.department, post.level).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { "MedRad community" }, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                        }
                         if (!post.isMine && !post.authorProfileId.isNullOrBlank()) TextButton(onClick = { scope.launch { try { invokeAction("toggle_follow_author", JSONObject().put("targetProfileId", post.authorProfileId)) } catch (e: Exception) { message = e.message } } }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(if (post.followingAuthor) "Following" else "Follow", style = MaterialTheme.typography.labelMedium) }
                         if (post.featured) Surface(color = WarningAmber.copy(alpha = .12f), shape = RoundedCornerShape(8.dp)) { Text("FEATURED", Modifier.padding(6.dp), color = WarningAmber, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold) }
                         Box { IconButton(onClick = { postMenuOpen = true }) { Icon(Icons.Default.MoreVert, "Post options") }; DropdownMenu(expanded = postMenuOpen, onDismissRequest = { postMenuOpen = false }) { if (post.isMine) { DropdownMenuItem(text = { Text("Edit post") }, onClick = { postMenuOpen = false; editingPost = post }); DropdownMenuItem(text = { Text("Delete post", color = MaterialTheme.colorScheme.error) }, onClick = { postMenuOpen = false; deletingPost = post }) } else DropdownMenuItem(text = { Text("Report post") }, onClick = { postMenuOpen = false; reportingPost = post }); if (isFeedAdmin) DropdownMenuItem(text = { Text(if (post.featured) "Unpin featured post" else "Pin featured post") }, onClick = { postMenuOpen = false; scope.launch { try { invokeAction("admin_toggle_post_feature", JSONObject().put("postId", post.id).put("isFeatured", !post.featured).put("isAnnouncement", !post.featured)) } catch (e: Exception) { message = e.message } } }) } }
