@@ -202,6 +202,7 @@ fun AdminDashboardScreen(
     "Admin Roles",
     "Academic Setup",
     "Students",
+    "Tutor Management",
     "Score Export",
     "Global Card Theme",
     "About App Mgmt",
@@ -412,6 +413,7 @@ fun AdminDashboardScreen(
               showAddAdminDialog = true
             }
           )
+          "Tutor Management" -> AdminTutorManagementScreen(adminViewModel = adminViewModel, currentUser = user)
           "Score Export" -> AdminScoreExportView(
             adminViewModel = adminViewModel,
             currentUser = user
@@ -2571,9 +2573,15 @@ fun AdminStudentsView(
   val nonTestStudents = remember(students) {
     students.filter { s ->
       val email = s.email.trim().lowercase()
-      !(email.startsWith("test_radiographer") ||
-        email.startsWith("test_robolectric") ||
-        email == "student@medrad.edu.ng")
+      val name = s.fullName.trim().lowercase()
+      val phone = s.phoneNumber.trim()
+      val demoEmail = email.startsWith("test_") || email.startsWith("demo_") ||
+        email.contains("revoked_scholar") || email.contains("persistent_scholar") ||
+        email == "student@medrad.edu.ng"
+      val demoName = name.contains("revoked candidate") || name.contains("persistent radiographer") ||
+        name.startsWith("demo ") || name.startsWith("test ")
+      val placeholderPhone = phone == "+2348199999999" || phone == "+2348100000000"
+      !(demoEmail || demoName || placeholderPhone)
     }
   }
 
