@@ -12,7 +12,7 @@ import org.json.JSONObject
 import com.example.data.supabase.SupabaseClient
 
 @Composable
-fun MyCommunityProfileDialog(client: SupabaseClient, initialBridgeToken: String?, onDismiss: () -> Unit, onBridge: (String, Long) -> Unit) {
+fun MyCommunityProfileDialog(client: SupabaseClient, initialBridgeToken: String?, onDismiss: () -> Unit, onBridge: (String, Long) -> Unit, onSaved: () -> Unit) {
     var bridge by remember { mutableStateOf(initialBridgeToken) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -85,6 +85,7 @@ fun MyCommunityProfileDialog(client: SupabaseClient, initialBridgeToken: String?
                             val res = client.medicalFeedsRequest("upsert_community_profile", payload, bridge)
                             val json = JSONObject(res.getOrElse { throw it })
                             if (!json.optBoolean("ok")) throw IllegalStateException(json.optString("error", "Could not save profile"))
+                            onSaved()
                             onDismiss()
                         } catch (e: Exception) { error = e.message ?: "Save failed" }
                         finally { saving = false }
