@@ -9,6 +9,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -33,6 +35,8 @@ fun TutorDirectoryScreen(client: SupabaseClient) {
     var tutors by remember { mutableStateOf(emptyList<Tutor>()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+    var query by remember { mutableStateOf("") }
+    var availabilityFilter by remember { mutableStateOf("ALL") } }
     val scope = rememberCoroutineScope()
     suspend fun load() {
         loading = true; error = null
@@ -46,6 +50,11 @@ fun TutorDirectoryScreen(client: SupabaseClient) {
         finally { loading = false }
     }
     LaunchedEffect(Unit) { load() }
+    val filteredTutors = tutors.filter { t ->
+        val matchesQuery = query.trim().let { q -> q.isBlank() || t.name.contains(q, true) || t.level.contains(q, true) || t.degree.contains(q, true) || t.specialty.contains(q, true) || t.bio.contains(q, true) }
+        val matchesStatus = availabilityFilter == "ALL" || (availabilityFilter == "AVAILABLE" && t.status.equals("AVAILABLE", true)) || (availabilityFilter == "BUSY" && t.status.equals("BUSY", true))
+        matchesQuery && matchesStatus
+    }
     LazyColumn(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -57,6 +66,9 @@ fun TutorDirectoryScreen(client: SupabaseClient) {
                 IconButton(onClick = { scope.launch { load() } }, enabled = !loading) { Icon(Icons.Default.Refresh, "Refresh", tint = MedicalTeal) }
             }
             Spacer(Modifier.height(5.dp)); Text("Academic guidance from experienced student tutors.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp), placeholder = { Text("Search tutor, level, specialty…") }, leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }, trailingIcon = { if (query.isNotBlank()) IconButton(onClick = { query = "" }) { Icon(Icons.Default.Close, "Clear search") } })
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) { listOf("ALL", "AVAILABLE", "BUSY").forEach { status -> FilterChip(selected = availabilityFilter == status, onClick = { availabilityFilter = status }, label = { Text(status.lowercase().replaceFirstChar { it.uppercase() }) }) }
         }
         item {
             Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = AcademicNavy)) {
@@ -69,7 +81,7 @@ fun TutorDirectoryScreen(client: SupabaseClient) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Tutors", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold); Spacer(Modifier.weight(1f))
-                Surface(color = MedicalTeal.copy(alpha = .1f), shape = RoundedCornerShape(50.dp)) { Text("${tutors.size} listed", Modifier.padding(horizontal = 10.dp, vertical = 5.dp), color = MedicalTeal, style = MaterialTheme.typography.labelMedium) }
+                Surface(color = MedicalTeal.copy(alpha = .1f), shape = RoundedCornerShape(50.dp)) { Text("${filteredTutors.size} shown", Modifier.padding(horizontal = 10.dp, vertical = 5.dp), color = MedicalTeal, style = MaterialTheme.typography.labelMedium) }
             }
         }
         if (loading) item { Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = MedicalTeal) } }
