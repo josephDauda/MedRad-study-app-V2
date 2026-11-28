@@ -86,7 +86,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import androidx.compose.runtime.LaunchedEffect
-com.example.ui.components.NotificationsPageSkeleton
+import com.example.ui.components.NotificationsPageSkeleton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
