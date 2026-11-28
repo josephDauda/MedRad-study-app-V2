@@ -116,6 +116,8 @@ import com.example.ui.viewmodel.AuthViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.example.ui.components.ProgressPageSkeleton
+import androidx.compose.runtime.LaunchedEffect
 
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.rememberCoroutineScope
@@ -136,6 +138,9 @@ fun ProgressScreen(
   onNavigateToAbout: () -> Unit = {},
   onNavigateToAdmin: (() -> Unit)? = null
 ) {
+  var showInitialSkeleton by remember { mutableStateOf(true) }
+  LaunchedEffect(Unit) { kotlinx.coroutines.delay(650); showInitialSkeleton = false }
+
   val coroutineScope = rememberCoroutineScope()
   val isSyncing by (cloudSyncManager?.isSyncing ?: remember { MutableStateFlow(false) }).collectAsState()
   val attempts by cbtRepository.getUserAttempts(user.id).collectAsState(initial = emptyList())
@@ -252,6 +257,9 @@ fun ProgressScreen(
         .fillMaxSize()
         .padding(innerPadding)
     ) {
+      if (showInitialSkeleton && attempts.isEmpty()) {
+        ProgressPageSkeleton()
+      } else {
       LazyColumn(
         modifier = Modifier
           .fillMaxSize()
@@ -793,6 +801,7 @@ fun ProgressScreen(
         Spacer(modifier = Modifier.height(24.dp))
       }
     }
+      }
     }
   }
 
