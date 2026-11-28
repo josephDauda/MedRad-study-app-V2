@@ -108,3 +108,11 @@ For each web main commit: inspect changed files and feature impact, update this 
 ## Current verification state
 - The latest Android build attempt previously failed on three feed compile issues (theme import, profile callback, visibility state); those were fixed and pushed.
 - Subsequent workflow runs are still queued on GitHub Actions; no passing build or APK artifact is available for the current feature-branch head yet.
+
+
+## Update — Tutor Booking student flow (2026-11-28)
+- Replaced the native read-only Tutor Directory with a student-facing Tutor Booking experience: searchable tutor directory, availability filters, tutor profile details, booking request form (course/topic/duration/date/time/location/notes), authoritative fee display, and My Bookings.
+- Booking list includes status filters, private tutor bank details, copy account number, payment evidence (reference/note/JPG/PNG/WebP/PDF upload capped at 5 MB), receipt recovery/finalization, signed receipt viewing, and cancellation with reason.
+- Added native Tutor Booking Edge Function client using the existing Supabase JWT and existing token-refresh retry. No backend/schema change; uses existing `tutor-api` actions and existing public directory view.
+- **Still to synchronize:** tutor-side workspace/profile and bank setup, tutor booking confirmation/completion, admin tutor management, and device/backend verification.
+- **Current build:** Android workflow is running for recent commits; no passing current-head build reported yet.
