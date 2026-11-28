@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -31,6 +33,8 @@ private data class Scholar(val id: String, val name: String, val department: Str
 fun DiscoverScholarsScreen(client: SupabaseClient) {
     var scholars by remember { mutableStateOf(emptyList<Scholar>()) }
     var query by remember { mutableStateOf("") }
+    var departmentFilter by remember { mutableStateOf("All departments") }
+    var levelFilter by remember { mutableStateOf("All levels") }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -52,7 +56,13 @@ fun DiscoverScholarsScreen(client: SupabaseClient) {
         finally { loading = false }
     }
     LaunchedEffect(Unit) { load() }
-    val visible = scholars.filter { query.isBlank() || it.name.contains(query, true) || it.department.contains(query, true) || it.level.contains(query, true) || it.interests.contains(query, true) }
+    val departments = remember(scholars) { scholars.map { it.department }.distinct().sorted() }
+    val levels = remember(scholars) { scholars.map { it.level }.distinct().sorted() }
+    val visible = scholars.filter {
+        (departmentFilter == "All departments" || it.department == departmentFilter) &&
+        (levelFilter == "All levels" || it.level == levelFilter) &&
+        (query.isBlank() || it.name.contains(query, true) || it.department.contains(query, true) || it.level.contains(query, true) || it.interests.contains(query, true) || it.bio.contains(query, true))
+    }
     LazyColumn(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -66,15 +76,31 @@ fun DiscoverScholarsScreen(client: SupabaseClient) {
             Spacer(Modifier.height(5.dp)); Text("Meet students across departments and academic levels.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         item { OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Search names, departments or interests…") }, leadingIcon = { Icon(Icons.Default.Search, null) }, shape = RoundedCornerShape(16.dp)) }
+        if (!loading && error == null && scholars.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Department", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = departmentFilter == "All departments", onClick = { departmentFilter = "All departments" }, label = { Text("All") })
+                        departments.forEach { dept -> FilterChip(selected = departmentFilter == dept, onClick = { departmentFilter = dept }, label = { Text(dept, maxLines = 1) }) }
+                    }
+                    Text("Academic level", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = levelFilter == "All levels", onClick = { levelFilter = "All levels" }, label = { Text("All") })
+                        levels.forEach { level -> FilterChip(selected = levelFilter == level, onClick = { levelFilter = level }, label = { Text(level) }) }
+                    }
+                }
+            }
+        }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Student directory", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold); Spacer(Modifier.weight(1f))
-                Surface(color = MedicalTeal.copy(alpha = .1f), shape = RoundedCornerShape(50.dp)) { Text("${visible.size} scholars", Modifier.padding(horizontal = 10.dp, vertical = 5.dp), color = MedicalTeal, style = MaterialTheme.typography.labelMedium) }
+                Surface(color = MedicalTeal.copy(alpha = .1f), shape = RoundedCornerShape(50.dp)) { Text(if (loading) "…" else "${visible.size} scholars", Modifier.padding(horizontal = 10.dp, vertical = 5.dp), color = MedicalTeal, style = MaterialTheme.typography.labelMedium) }
             }
         }
-        if (loading) item { Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = MedicalTeal) } }
+        if (loading) items(3) { ScholarSkeletonCard() }
         else if (error != null) item { Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) { Text(error!!, color = MaterialTheme.colorScheme.error); Button(onClick = { scope.launch { load() } }) { Text("Retry") } } }
-        else if (visible.isEmpty()) item { EmptyCard(if (scholars.isEmpty()) "No student profiles yet" else "No results found") }
+        else if (visible.isEmpty()) item { EmptyCard(if (scholars.isEmpty()) "No student profiles yet" else "No matching scholars. Try clearing the search or filters.") }
         else items(visible, key = { it.id }) { s ->
             Card(shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f)), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(1.dp)) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
@@ -87,6 +113,21 @@ fun DiscoverScholarsScreen(client: SupabaseClient) {
                         if (s.interests.isNotBlank()) Text("Interests · ${s.interests}", style = MaterialTheme.typography.labelMedium, color = MedicalTeal, maxLines = 2)
                     }
                 }
+            }
+        }
+    }
+}
+@Composable
+private fun ScholarSkeletonCard() {
+    val base = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .65f)
+    Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.Top) {
+            Box(Modifier.size(48.dp).clip(CircleShape).background(base))
+            Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.fillMaxWidth(.58f).height(14.dp).clip(RoundedCornerShape(8.dp)).background(base))
+                Box(Modifier.fillMaxWidth(.85f).height(10.dp).clip(RoundedCornerShape(8.dp)).background(base))
+                Box(Modifier.fillMaxWidth(.28f).height(20.dp).clip(RoundedCornerShape(7.dp)).background(base))
+                Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(8.dp)).background(base))
             }
         }
     }
