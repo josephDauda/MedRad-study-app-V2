@@ -99,6 +99,8 @@ import com.example.ui.theme.BorderSubtle
 import com.example.ui.theme.ProfessionalBlue
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.WarningAmber
+import androidx.compose.runtime.LaunchedEffect
+com.example.ui.components.CoursePageSkeleton
 
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.rememberCoroutineScope
@@ -114,6 +116,9 @@ fun CoursesScreen(
   onNavigateBack: () -> Unit,
   onStartCoursePractice: (courseId: Long, code: String, title: String, fetchAllAvailable: Boolean) -> Unit
 ) {
+  var showInitialSkeleton by remember { mutableStateOf(true) }
+  LaunchedEffect(Unit) { kotlinx.coroutines.delay(650); showInitialSkeleton = false }
+
   val context = LocalContext.current
   val coroutineScope = rememberCoroutineScope()
   val isSyncing by (cloudSyncManager?.isSyncing ?: remember { MutableStateFlow(false) }).collectAsState()
@@ -225,11 +230,15 @@ fun CoursesScreen(
         coroutineScope.launch {
           cloudSyncManager?.pullLatestFromCloud()
         }
-      },
+            }
+},
       modifier = Modifier
         .fillMaxSize()
         .padding(innerPadding)
     ) {
+      if (showInitialSkeleton && allCourses.isEmpty()) {
+        CoursePageSkeleton()
+      } else {
       Column(
         modifier = Modifier
           .fillMaxSize()
