@@ -110,6 +110,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
     var pendingAction by remember { mutableStateOf<Pair<String, JSONObject>?>(null) }
     var composer by remember { mutableStateOf(false) }
     var membersDialog by remember { mutableStateOf(false) }
+    var myProfileDialog by remember { mutableStateOf(false) }
     var activityDialog by remember { mutableStateOf(false) }
     var focusedPostId by remember { mutableStateOf("") }
     var isFeedAdmin by remember { mutableStateOf(false) }
@@ -228,6 +229,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
     }
 
     if (membersDialog) CommunityMembersDialog(client, bridgeToken, onDismiss = { membersDialog = false }, onFollow = { profileId -> scope.launch { try { invokeAction("toggle_follow_author", JSONObject().put("targetProfileId", profileId)) } catch (e: Exception) { message = e.message } } })
+    if (myProfileDialog) MyCommunityProfileDialog(client, bridgeToken, onDismiss = { myProfileDialog = false }, onBridge = { token, expiry -> bridgeToken = token; bridgeExpiry = expiry })
     if (activityDialog) FeedActivityDialog(client, bridgeToken, onDismiss = { activityDialog = false }, onOpenPost = { postId -> focusedPostId = postId; sort = "latest"; category = "all"; discipline = "ALL"; type = "ALL"; search = "" })
 
     if (verifyDialog) {
@@ -473,6 +475,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
                 BrandIcon { Icon(Icons.Default.Newspaper, null, tint = androidx.compose.ui.graphics.Color.White) }
                 Column(Modifier.weight(1f).padding(start = 12.dp)) { Text("MEDICAL COMMUNITY", color = MedicalTeal, fontSize = 10.sp, letterSpacing = 1.1.sp, fontWeight = FontWeight.Bold); Text("Medical Feeds", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
                 IconButton(onClick = { if (bridgeToken.isNullOrBlank() || bridgeExpiry <= System.currentTimeMillis() + 15000) verifyDialog = true else activityDialog = true }) { Icon(Icons.Default.Notifications, "Community activity", tint = MedicalTeal) }
+                TextButton(onClick = { myProfileDialog = true }) { Text("My Profile", color = MedicalTeal) }
                 TextButton(onClick = { membersDialog = true }) { Text("Scholars", color = MedicalTeal) }
                 IconButton(onClick = { scope.launch { refresh() } }, enabled = !loading) { Icon(Icons.Default.Refresh, "Refresh", tint = MedicalTeal) }
             }
