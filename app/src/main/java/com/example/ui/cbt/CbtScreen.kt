@@ -1005,7 +1005,7 @@ fun AllowanceExhaustedDialog(
     },
     text = {
       Text(
-        "Free students receive 15 CBT practice questions every day. The allowance automatically resets tomorrow.\n\nTo practice without daily limits and unlock complete question banks, upgrade to a MEDRAD Premium Pass.",
+        "You have reached today’s practice allowance. It resets tomorrow. Explore Medical Feeds for discussions, study resources, and updates in the meantime.",
         style = MaterialTheme.typography.bodySmall,
         textAlign = TextAlign.Center
       )
@@ -1019,9 +1019,9 @@ fun AllowanceExhaustedDialog(
         ),
         shape = RoundedCornerShape(8.dp)
       ) {
-        Icon(Icons.Default.WorkspacePremium, contentDescription = null, tint = WarningAmber, modifier = Modifier.size(18.dp))
+        Icon(Icons.Default.Newspaper, contentDescription = null, tint = MedicalTeal, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(6.dp))
-        Text("View Premium Plans (₦3,500)")
+        Text("Explore Medical Feeds")
       }
     },
     dismissButton = {
