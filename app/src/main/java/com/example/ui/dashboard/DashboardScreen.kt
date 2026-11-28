@@ -94,7 +94,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-com.example.ui.components.DashboardPageSkeleton
+import com.example.ui.components.DashboardPageSkeleton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
