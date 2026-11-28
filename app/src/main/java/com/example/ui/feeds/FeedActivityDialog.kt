@@ -73,6 +73,10 @@ fun FeedActivityDialog(client: SupabaseClient, bridgeToken: String?, onDismiss: 
                             val json = JSONObject(res.getOrElse { throw it })
                             json.optBoolean("ok")
                         }.getOrDefault(false)
+                        if (!markResult && !n.optBoolean("isRead", n.optBoolean("is_read"))) {
+                            error = "Couldn't update read status. Please refresh and try again."
+                            return@launch
+                        }
                         if (markResult) {
                             items = items.map { item ->
                                 if (item.optString("id") == n.optString("id")) JSONObject(item.toString()).put("isRead", true) else item
