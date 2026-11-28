@@ -62,7 +62,7 @@ import java.util.Locale
 private data class FeedCategory(val slug: String, val name: String, val discipline: String = "General", val whatsappUrl: String? = null)
 private data class FeedMedia(val url: String, val thumbnail: String?, val mediaType: String, val filename: String)
 private data class PendingFeedAttachment(val uri: Uri, val kind: String, val name: String)
-private data class FeedPost(val id: String, val author: String, val authorAvatarUrl: String?, val authorProfileId: String?, val isMine: Boolean, val followingAuthor: Boolean, val department: String, val level: String, val title: String, val content: String, val category: String, val hashtags: List<String>, val createdAt: String, val reactions: Int, val comments: Int, val media: List<FeedMedia>, val resource: String?, val featured: Boolean, val liked: Boolean, val saved: Boolean)
+private data class FeedPost(val id: String, val author: String, val authorAvatarUrl: String?, val authorProfileId: String?, val isMine: Boolean, val followingAuthor: Boolean, val department: String, val level: String, val title: String, val content: String, val category: String, val visibility: String, val hashtags: List<String>, val createdAt: String, val reactions: Int, val comments: Int, val media: List<FeedMedia>, val resource: String?, val featured: Boolean, val liked: Boolean, val saved: Boolean)
 
 
 private suspend fun uploadComposerAttachment(client: SupabaseClient, context: android.content.Context, bridgeToken: String?, uri: Uri, kind: String): JSONObject {
@@ -154,7 +154,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
             p.optString("authorProfileId", p.optString("author_profile_id")).takeIf { it.isNotBlank() },
             p.optBoolean("isMine", p.optBoolean("is_mine")), p.optBoolean("viewerFollowsAuthor", p.optBoolean("viewer_follows_author")),
             p.optString("authorDepartment", p.optString("author_department")), p.optString("authorLevel", p.optString("author_level")),
-            p.optString("title"), p.optString("content"), p.optString("categorySlug", p.optString("category_slug", "general")),
+            p.optString("title"), p.optString("content"), p.optString("categorySlug", p.optString("category_slug", "general")), p.optString("visibility", p.optString("post_visibility", "PUBLIC")),
             (p.optJSONArray("hashtags") ?: JSONArray()).let { tags -> (0 until tags.length()).map { tags.optString(it).removePrefix("#") }.filter { it.isNotBlank() } },
             p.optString("createdAt", p.optString("created_at")), p.optInt("reactionCount", p.optInt("reaction_count")),
             p.optInt("commentCount", p.optInt("comment_count")), media,
@@ -288,7 +288,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
         var editResource by remember(target.id) { mutableStateOf(target.resource.orEmpty()) }
         var editTags by remember(target.id) { mutableStateOf(target.hashtags.joinToString(" ")) }
         var editCategory by remember(target.id) { mutableStateOf(target.category) }
-        var editVisibility by remember(target.id) { mutableStateOf("PUBLIC") }
+        var editVisibility by remember(target.id) { mutableStateOf(target.visibility) }
         var saving by remember { mutableStateOf(false) }
         var editError by remember { mutableStateOf<String?>(null) }
         AlertDialog(onDismissRequest = { if (!saving) editingPost = null }, title = { Text("Edit post") },
