@@ -86,8 +86,8 @@ fun TutorDirectoryScreen(client: SupabaseClient) {
         }
         if (loading) item { Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = MedicalTeal) } }
         else if (error != null) item { Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) { Text(error!!, color = MaterialTheme.colorScheme.error); Button(onClick = { scope.launch { load() } }) { Text("Retry") } } }
-        else if (tutors.isEmpty()) item { EmptyCard() }
-        else items(tutors, key = { it.id }) { t ->
+        else if (filteredTutors.isEmpty()) item { EmptyCard(query.isNotBlank() || availabilityFilter != "ALL") }
+        else items(filteredTutors, key = { it.id }) { t ->
             Card(shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f)), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(1.dp)) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.Top) {
@@ -118,6 +118,6 @@ private fun BrandIcon(content: @Composable () -> Unit) {
     Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(AcademicNavy, MedicalTeal))), contentAlignment = Alignment.Center) { content() }
 }
 @Composable
-private fun EmptyCard() {
-    Card(shape = RoundedCornerShape(18.dp)) { Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Default.School, null, tint = MedicalTeal, modifier = Modifier.size(36.dp)); Text("No tutors listed yet", fontWeight = FontWeight.SemiBold) } }
+private fun EmptyCard(filtered: Boolean = false) {
+    Card(shape = RoundedCornerShape(18.dp)) { Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Default.School, null, tint = MedicalTeal, modifier = Modifier.size(36.dp)); Text(if (filtered) "No matching tutors" else "No tutors listed yet", fontWeight = FontWeight.SemiBold); if (filtered) Text("Try changing your search or availability filter.", color = MaterialTheme.colorScheme.onSurfaceVariant) } }
 }
