@@ -408,7 +408,7 @@ fun MedradNavHost(
                     navigateTo(ScreenRoute.CBT_SESSION)
                   },
                   onNavigateToMaterials = { navigateTo(ScreenRoute.MATERIALS) },
-                  onNavigateToSubscription = { navigateTo(ScreenRoute.SUBSCRIPTION) },
+                  onNavigateToSubscription = { navigateTo(ScreenRoute.FEEDS) },
                   onNavigateToResults = { attemptId ->
                     currentAttemptId = attemptId
                     navigateTo(ScreenRoute.RESULTS)
@@ -437,7 +437,7 @@ fun MedradNavHost(
                   academicRepository = container.academicRepository,
                   cloudSyncManager = container.cloudSyncManager,
                   onNavigateBack = { popBackStack() },
-                  onNavigateToSubscription = { navigateTo(ScreenRoute.SUBSCRIPTION) }
+                  onNavigateToSubscription = { navigateTo(ScreenRoute.FEEDS) }
                 )
                 ScreenRoute.PROGRESS -> ProgressScreen(
                   user = user,
