@@ -1,6 +1,7 @@
 package com.example.ui.ai
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -14,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.supabase.SupabaseClient
@@ -26,8 +28,10 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.MediaType.Companion.toMediaType
 import org.json.JSONArray
 import org.json.JSONObject
+import android.graphics.BitmapFactory
+import android.util.Base64
 
-private data class AIMessage(val role: String, val text: String)
+private data class AIMessage(val role: String, val text: String, val imageData: String? = null, val imageMime: String? = null)
 private enum class AIMode(val api: String, val label: String) { TUTOR("tutor", "Tutor"), QUIZ("quiz", "Quiz"), SUMMARY("summarize", "Summarize") }
 
 @Composable
@@ -62,10 +66,13 @@ fun MedicsAIScreen(client: SupabaseClient) {
                         val msg = runCatching { JSONObject(body).optString("error") }.getOrNull().orEmpty()
                         throw IllegalStateException(msg.ifBlank { "AI request failed (HTTP ${response.code})." })
                     }
-                    JSONObject(body).optString("reply").takeIf { it.isNotBlank() } ?: error("Empty AI response.")
+                    val result = JSONObject(body)
+                    val answer = result.optString("reply").takeIf { it.isNotBlank() } ?: error("Empty AI response.")
+                    val image = result.optJSONObject("generatedImage")
+                    Pair(answer, image?.optString("data")?.takeIf { it.isNotBlank() })
                 }
             }
-            messages = messages + AIMessage("assistant", reply)
+            messages = messages + AIMessage("assistant", reply.first, reply.second, "image/png")
         } catch (e: Exception) { error = e.message ?: "Unable to connect." }
         finally { busy = false }
     }
@@ -93,7 +100,15 @@ fun MedicsAIScreen(client: SupabaseClient) {
                 val userMsg = msg.role == "user"
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (userMsg) Arrangement.End else Arrangement.Start) {
                     Surface(color = if (userMsg) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(17.dp), modifier = Modifier.widthIn(max = 340.dp)) {
-                        Text(msg.text, Modifier.padding(13.dp), color = if (userMsg) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(msg.text, color = if (userMsg) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (!userMsg && !msg.imageData.isNullOrBlank()) {
+                                val bitmap = remember(msg.imageData) {
+                                    runCatching { BitmapFactory.decodeByteArray(Base64.decode(msg.imageData, Base64.DEFAULT), 0, Base64.decode(msg.imageData, Base64.DEFAULT).size)?.asImageBitmap() }.getOrNull()
+                                }
+                                if (bitmap != null) Image(bitmap, contentDescription = "Medics AI study illustration", modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp))
+                            }
+                        }
                     }
                 }
             }
