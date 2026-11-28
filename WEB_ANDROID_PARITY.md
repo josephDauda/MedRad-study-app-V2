@@ -23,7 +23,7 @@ Audit date: 2026-11-28
 | Materials | Existing | Reader, format, downloads/links audit |
 | Medical Feeds | Advanced native feed integrated | Verify parity details and feed activity/profile surfaces; web-only admin moderation audit |
 | Discover Scholars | Basic directory/search | Profile detail, follow/connection, editing, verified-user parity |
-| Tutors | Read-only directory | Profiles, booking, payment receipt, booking status/history/cancel, tutor workspace/onboarding/admin |
+| Tutors | Directory with search/availability filters | Booking request, My Bookings, payments/receipt, cancellation, tutor workspace/onboarding/admin |
 | Medics AI | Tutor/Quiz/Summarize, authenticated Edge API, generated image display | Rich Markdown formatting added; verify build and further structured-response parity |
 | Notifications | Existing | Social feed activity and activity read state |
 | Creative Studio | Missing | Templates, editor, customization, export/save |
@@ -49,3 +49,11 @@ For each web main commit: inspect changed files and feature impact, update this 
 - Added formatted response rendering for headings, bullet/numbered lines, and bold emphasis in commits `7865161` then syntax/escaping correction `5305333`.
 - Latest Android CI run for `5305333` queued: `46181168288`. Do not mark build passed until CI completes.
 - Medical Feeds screen audit confirms native actions for sorting (For You/Latest/Trending/Following/Saved), disciplines/type filters, post creation/media, reactions, comments, bookmarks, follow, edit/delete/report, and pagination. Verify remaining activity/member profile/admin parity separately.
+
+
+## Update — Tutor directory usability batch (2026-11-28)
+- Added local search across tutor name, level, degree, specialty and bio.
+- Added availability chips (All / Available / Busy), filtered count and no-results guidance.
+- This is read-only directory behavior; no booking writes or backend/schema changes were introduced.
+- Commits: `5f2cb5c` (initial UI), `78b9254` (syntax correction), `a2fcab2` (filters connected), `7938775` (filtered list/empty state).
+- Android CI run `46181331167` is still in progress for an earlier commit in this batch; a later push should trigger another verification run.
