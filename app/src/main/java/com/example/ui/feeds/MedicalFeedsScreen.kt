@@ -242,7 +242,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
             confirmButton = { TextButton(onClick = { imagePreviewUrl = null }) { Text("Close") } })
     }
     if (membersDialog) CommunityMembersDialog(client, bridgeToken, initialProfileId = selectedCommunityProfileId, onDismiss = { membersDialog = false; selectedCommunityProfileId = null }, onFollow = { profileId -> invokeAction("toggle_follow_author", JSONObject().put("targetProfileId", profileId)) })
-    if (myProfileDialog) MyCommunityProfileDialog(client, bridgeToken, onDismiss = { myProfileDialog = false }, onBridge = { token, expiry -> bridgeToken = token; bridgeExpiry = expiry }, onSaved = { scope.launch { refreshMyCommunityProfile() } })
+    if (myProfileDialog) MyCommunityProfileDialog(client, bridgeToken, onDismiss = { myProfileDialog = false }, onBridge = { token, expiry -> bridgeToken = token; bridgeExpiry = expiry }, onSaved = { scope.launch { refresh() } })
     if (activityDialog) FeedActivityDialog(client, bridgeToken, onDismiss = { activityDialog = false }, onOpenPost = { postId -> focusedPostId = postId; sort = "latest"; category = "all"; discipline = "ALL"; type = "ALL"; search = "" }, onUnreadCount = { feedUnreadCount = it })
     if (moderationDialog && isFeedAdmin) FeedModerationDialog(client, bridgeToken, onDismiss = { moderationDialog = false; scope.launch { refresh() } })
     if (categoryAdminDialog && isFeedAdmin) FeedCategoryAdminDialog(client, bridgeToken, onDismiss = { categoryAdminDialog = false; scope.launch { refresh() } })
@@ -339,10 +339,11 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
         var tags by remember { mutableStateOf(restoredDraft.optString("tags")) }
         var postCategory by remember { mutableStateOf(restoredDraft.optString("category", categories.firstOrNull()?.slug ?: "general")) }
         var kind by remember { mutableStateOf(restoredDraft.optString("kind", "TEXT")) }
+        var visibility by remember { mutableStateOf(restoredDraft.optString("visibility", "PUBLIC")) }
         var busy by remember { mutableStateOf(false) }
         var publishError by remember { mutableStateOf<String?>(null) }
         var attachments by remember { mutableStateOf(listOf<PendingFeedAttachment>()) }
-        LaunchedEffect(title, content, resource, tags, postCategory, kind) {
+        LaunchedEffect(title, content, resource, tags, postCategory, kind, visibility) {
             if (!busy) draftPrefs.edit().putString(draftKey, JSONObject().put("title", title).put("content", content).put("resource", resource).put("tags", tags).put("category", postCategory).put("kind", kind).put("visibility", visibility).toString()).apply()
         }
         val imageVideoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(4)) { picked ->
@@ -402,7 +403,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
                             return@launch
                         }
                         val hashtagList = tags.split(Regex("[,\\s]+")).map { it.trim().removePrefix("#") }.filter { it.isNotBlank() }.distinct().take(10)
-                        val body = JSONObject().put("categorySlug", postCategory).put("postType", when { attachments.any { it.kind == "video" } -> "VIDEO"; attachments.any { it.kind == "image" } -> "IMAGE"; attachments.any { it.kind == "document" } || resource.isNotBlank() -> "RESOURCE"; else -> kind }).put("visibility", "PUBLIC")
+                        val body = JSONObject().put("categorySlug", postCategory).put("postType", when { attachments.any { it.kind == "video" } -> "VIDEO"; attachments.any { it.kind == "image" } -> "IMAGE"; attachments.any { it.kind == "document" } || resource.isNotBlank() -> "RESOURCE"; else -> kind })
                             .put("title", title.trim()).put("content", content.trim())
                             .put("visibility", visibility).put("resourceUrl", resource.trim().takeIf { it.startsWith("https://") }).put("hashtags", JSONArray(hashtagList))
                         val uploadedMedia = JSONArray()
