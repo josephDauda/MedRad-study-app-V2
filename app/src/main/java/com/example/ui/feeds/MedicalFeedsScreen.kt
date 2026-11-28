@@ -436,7 +436,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BrandIcon { Icon(Icons.Default.Newspaper, null, tint = androidx.compose.ui.graphics.Color.White) }
                 Column(Modifier.weight(1f).padding(start = 12.dp)) { Text("MEDICAL COMMUNITY", color = MedicalTeal, fontSize = 10.sp, letterSpacing = 1.1.sp, fontWeight = FontWeight.Bold); Text("Medical Feeds", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
-                IconButton(onClick = { activityDialog = true }) { Icon(Icons.Default.Notifications, "Community activity", tint = MedicalTeal) }
+                IconButton(onClick = { if (bridgeToken.isNullOrBlank() || bridgeExpiry <= System.currentTimeMillis() + 15000) verifyDialog = true else activityDialog = true }) { Icon(Icons.Default.Notifications, "Community activity", tint = MedicalTeal) }
                 TextButton(onClick = { membersDialog = true }) { Text("Scholars", color = MedicalTeal) }
                 IconButton(onClick = { scope.launch { refresh() } }, enabled = !loading) { Icon(Icons.Default.Refresh, "Refresh", tint = MedicalTeal) }
             }
