@@ -18,6 +18,7 @@ fun FeedActivityDialog(client: SupabaseClient, bridgeToken: String?, onDismiss: 
     var items by remember { mutableStateOf(listOf<JSONObject>()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+    var markingAllRead by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     suspend fun load() {
         loading = true; error = null
@@ -32,10 +33,37 @@ fun FeedActivityDialog(client: SupabaseClient, bridgeToken: String?, onDismiss: 
         finally { loading = false }
     }
     LaunchedEffect(Unit) { load() }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("Community Activity") },
+
+    val unreadItems = items.filter { !it.optBoolean("isRead", it.optBoolean("is_read")) }
+    suspend fun markAllRead() {
+        if (markingAllRead || unreadItems.isEmpty()) return
+        markingAllRead = true
+        var failed = 0
+        val updatedIds = mutableSetOf<String>()
+        unreadItems.forEach { item ->
+            val success = runCatching {
+                val res = client.medicalFeedsRequest("mark_feed_notification_read", JSONObject().put("notificationId", item.optString("id")), bridgeToken)
+                JSONObject(res.getOrElse { throw it }).optBoolean("ok")
+            }.getOrDefault(false)
+            if (success) updatedIds += item.optString("id") else failed++
+        }
+        items = items.map { item ->
+            if (item.optString("id") in updatedIds) JSONObject(item.toString()).put("isRead", true) else item
+        }
+        onUnreadCount(items.count { !it.optBoolean("isRead", it.optBoolean("is_read")) })
+        error = if (failed > 0) "$failed notification(s) could not be marked read. Tap Refresh and retry." else null
+        markingAllRead = false
+    }
+    AlertDialog(onDismissRequest = onDismiss, title = {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text("Community Activity")
+            TextButton(onClick = { scope.launch { markAllRead() } }, enabled = !loading && !markingAllRead && unreadItems.isNotEmpty()) { Text(if (markingAllRead) "Updating…" else "Mark all read") }
+        }
+    },
         text = { Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (loading) repeat(4) { FeedCommentSkeleton() }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            if (error != null && items.isEmpty()) TextButton(onClick = { scope.launch { load() } }, enabled = !loading) { Text("Try again") }
             if (!loading && items.isEmpty() && error == null) Text("You're all caught up. No feed activity yet.")
             items.forEach { n ->
                 Card(onClick = {
@@ -60,11 +88,12 @@ fun FeedActivityDialog(client: SupabaseClient, bridgeToken: String?, onDismiss: 
                         Text(n.optString("message", "Community activity"), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                         Text(n.optString("createdAt", n.optString("created_at")).take(16).replace("T", " "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (!n.optBoolean("isRead", n.optBoolean("is_read"))) Text("Unread • Tap to open", color = MedicalTeal, style = MaterialTheme.typography.labelSmall)
+        else Text("Read", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
         } },
-        confirmButton = { TextButton(onClick = { scope.launch { load() } }, enabled = !loading) { Text("Refresh") } },
+        confirmButton = { TextButton(onClick = { scope.launch { load() } }, enabled = !loading && !markingAllRead) { Text("Refresh") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } }
     )
 }
