@@ -2,6 +2,12 @@ package com.example.ui.feeds
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
+import android.net.Uri
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -26,8 +32,34 @@ fun MyCommunityProfileDialog(client: SupabaseClient, initialBridgeToken: String?
     var specialty by remember { mutableStateOf("") }
     var bio by remember { mutableStateOf("") }
     var interests by remember { mutableStateOf("") }
+    var avatarUrl by remember { mutableStateOf<String?>(null) }
+    var coverUrl by remember { mutableStateOf<String?>(null) }
+    var uploadingImage by remember { mutableStateOf(false) }
     var profileLoaded by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    suspend fun uploadProfileImage(uri: Uri, mediaKind: String) {
+        uploadingImage = true; error = null
+        try {
+            val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+            if (!mime.startsWith("image/")) throw IllegalArgumentException("Choose an image file.")
+            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw IllegalStateException("Could not read selected image.")
+            if (bytes.isEmpty() || bytes.size > 5 * 1024 * 1024) throw IllegalArgumentException("Image must be 5 MB or smaller.")
+            val signatureRes = client.medicalFeedsRequest("get_feed_cloudinary_signature", JSONObject().put("mediaKind", mediaKind), bridge)
+            val signatureJson = JSONObject(signatureRes.getOrElse { throw it })
+            if (!signatureJson.optBoolean("ok")) throw IllegalStateException(signatureJson.optString("error", "Upload signature unavailable"))
+            val signature = signatureJson.optJSONObject("data") ?: throw IllegalStateException("Upload signature missing")
+            val uploadRes = client.uploadFeedMediaSigned(signature, bytes, uri.lastPathSegment?.substringAfterLast('/') ?: "$mediaKind.jpg", mime)
+            val uploaded = JSONObject(uploadRes.getOrElse { throw it })
+            val secureUrl = uploaded.optString("secure_url")
+            if (!secureUrl.startsWith("https://")) throw IllegalStateException("Upload returned an invalid image URL")
+            if (mediaKind == "avatar") avatarUrl = secureUrl else coverUrl = secureUrl
+        } catch (e: Exception) { error = e.message ?: "Image upload failed" }
+        finally { uploadingImage = false }
+    }
+    val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) scope.launch { uploadProfileImage(uri, "avatar") } }
+    val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) scope.launch { uploadProfileImage(uri, "cover") } }
 
     suspend fun loadProfile(token: String) {
         loading = true
@@ -42,6 +74,8 @@ fun MyCommunityProfileDialog(client: SupabaseClient, initialBridgeToken: String?
             specialty = profile.optString("specialization")
             bio = profile.optString("bio")
             interests = profile.optString("academicInterests", profile.optString("academic_interests"))
+            avatarUrl = profile.optString("avatarUrl", profile.optString("avatar_url")).takeIf { it.startsWith("https://") }
+            coverUrl = profile.optString("coverImageUrl", profile.optString("cover_image_url")).takeIf { it.startsWith("https://") }
             profileLoaded = true
         } catch (e: Exception) { error = e.message ?: "Unable to load profile" }
         finally { loading = false }
@@ -81,7 +115,7 @@ fun MyCommunityProfileDialog(client: SupabaseClient, initialBridgeToken: String?
                     saving = true; error = null
                     scope.launch {
                         try {
-                            val payload = JSONObject().put("displayName", displayName.trim()).put("department", department.trim()).put("academicLevel", level.trim()).put("specialization", specialty.trim()).put("bio", bio.trim()).put("academicInterests", interests.trim()).put("showWhatsapp", false)
+                            val payload = JSONObject().put("displayName", displayName.trim()).put("department", department.trim()).put("academicLevel", level.trim()).put("specialization", specialty.trim()).put("bio", bio.trim()).put("academicInterests", interests.trim()).put("avatarUrl", avatarUrl).put("coverImageUrl", coverUrl).put("showWhatsapp", false)
                             val res = client.medicalFeedsRequest("upsert_community_profile", payload, bridge)
                             val json = JSONObject(res.getOrElse { throw it })
                             if (!json.optBoolean("ok")) throw IllegalStateException(json.optString("error", "Could not save profile"))
