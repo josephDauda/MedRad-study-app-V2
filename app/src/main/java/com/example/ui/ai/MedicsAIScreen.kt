@@ -139,7 +139,7 @@ fun MedicsAIScreen(client: SupabaseClient) {
 
 @Composable
 private fun AIFormattedText(raw: String) {
-    val lines = raw.replace("\\r\\n", "\\n").split("\\n")
+    val lines = raw.replace("\r\n", "\n").split("\n")
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         lines.forEach { line ->
             val trimmed = line.trim()
@@ -147,10 +147,17 @@ private fun AIFormattedText(raw: String) {
             else {
                 val heading = trimmed.startsWith("### ") || trimmed.startsWith("## ") || trimmed.startsWith("# ")
                 val bullet = trimmed.startsWith("- ") || trimmed.startsWith("* ") || trimmed.startsWith("• ")
-                val numbered = Regex("^\\\\d+[.)]\\\\s+").containsMatchIn(trimmed)
-                val clean = when { trimmed.startsWith("### ") -> trimmed.drop(4); trimmed.startsWith("## ") -> trimmed.drop(3); trimmed.startsWith("# ") -> trimmed.drop(2); bullet -> trimmed.drop(2); numbered -> trimmed.replaceFirst(Regex("^\\\\d+[.)]\\\\s+"), ""); else -> trimmed }
+                val numbered = Regex("^\\d+[.)]\\s+").containsMatchIn(trimmed)
+                val clean = when {
+                    trimmed.startsWith("### ") -> trimmed.drop(4)
+                    trimmed.startsWith("## ") -> trimmed.drop(3)
+                    trimmed.startsWith("# ") -> trimmed.drop(2)
+                    bullet -> trimmed.drop(2)
+                    numbered -> trimmed.replaceFirst(Regex("^\\d+[.)]\\s+"), "")
+                    else -> trimmed
+                }
                 Text(buildAnnotatedString {
-                    val boldRegex = Regex("\\\\*\\\\*(.+?)\\\\*\\\\*")
+                    val boldRegex = Regex("\\*\\*(.+?)\\*\\*")
                     var cursor = 0
                     boldRegex.findAll(clean).forEach { match ->
                         append(clean.substring(cursor, match.range.first))
@@ -160,7 +167,7 @@ private fun AIFormattedText(raw: String) {
                     append(clean.substring(cursor))
                 }, style = if (heading) MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold) else MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = if (bullet || numbered then Modifier.padding(start = 6.dp) else Modifier)
+                    modifier = if (bullet || numbered) Modifier.padding(start = 6.dp) else Modifier
                 )
             }
         }
