@@ -67,7 +67,7 @@ class NotificationRepository(
 
       notifications
         .filter { entity ->
-          isAuthorizedForUser(entity, user)
+          user.role == "ADMIN" || (entity.isPublished && isAuthorizedForUser(entity, user))
         }
         .mapNotNull { entity ->
           val status = statusMap[entity.id]
@@ -254,6 +254,9 @@ class NotificationRepository(
         Log.w(tag, "Remote notification_reads sync notice: ${e.message}")
       }
 
+      if (annRes.isFailure && notifRes.isFailure) {
+        return@withContext Result.failure(annRes.exceptionOrNull() ?: notifRes.exceptionOrNull() ?: IllegalStateException("Notification sync failed"))
+      }
       Result.success(pulledCount)
     } catch (e: Exception) {
       Log.e(tag, "Failed refreshing notifications from cloud: ${e.message}")
