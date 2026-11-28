@@ -252,8 +252,9 @@ fun NotificationsScreen(
       onRefresh = {
         scope.launch {
           isRefreshing = true
-          notificationRepository.refreshNotificationsFromCloud(user)
+          val result = notificationRepository.refreshNotificationsFromCloud(user)
           isRefreshing = false
+          refreshMessage = if (result.isSuccess) "Up to date • ${result.getOrDefault(0)} synced from cloud" else "Could not sync • Cached notifications remain available"
         }
       },
       modifier = Modifier
@@ -332,8 +333,9 @@ fun NotificationsScreen(
                 onClick = {
                   scope.launch {
                     isRefreshing = true
-                    notificationRepository.refreshNotificationsFromCloud(user)
+                    val result = notificationRepository.refreshNotificationsFromCloud(user)
                     isRefreshing = false
+                    refreshMessage = if (result.isSuccess) "Up to date • ${result.getOrDefault(0)} synced from cloud" else "Could not sync • Cached notifications remain available"
                   }
                 },
                 shape = RoundedCornerShape(10.dp)
