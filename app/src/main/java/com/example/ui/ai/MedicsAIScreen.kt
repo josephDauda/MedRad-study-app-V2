@@ -17,6 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.data.supabase.SupabaseClient
 import com.example.data.supabase.SupabaseConfig
@@ -101,7 +106,7 @@ fun MedicsAIScreen(client: SupabaseClient) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (userMsg) Arrangement.End else Arrangement.Start) {
                     Surface(color = if (userMsg) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(17.dp), modifier = Modifier.widthIn(max = 340.dp)) {
                         Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(msg.text, color = if (userMsg) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (userMsg) Text(msg.text, color = MaterialTheme.colorScheme.onPrimary) else AIFormattedText(msg.text)
                             if (!userMsg && !msg.imageData.isNullOrBlank()) {
                                 val bitmap = remember(msg.imageData) {
                                     runCatching { BitmapFactory.decodeByteArray(Base64.decode(msg.imageData, Base64.DEFAULT), 0, Base64.decode(msg.imageData, Base64.DEFAULT).size)?.asImageBitmap() }.getOrNull()
@@ -126,6 +131,37 @@ fun MedicsAIScreen(client: SupabaseClient) {
             Row(Modifier.fillMaxWidth().imePadding().padding(10.dp), verticalAlignment = Alignment.Bottom) {
                 OutlinedTextField(input, { input = it }, Modifier.weight(1f), placeholder = { Text("Ask Medics AI…") }, maxLines = 4, shape = RoundedCornerShape(18.dp))
                 IconButton(onClick = { scope.launch { send(input) } }, enabled = input.isNotBlank() && !busy) { Icon(Icons.Default.Send, "Send", tint = MaterialTheme.colorScheme.primary) }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun AIFormattedText(raw: String) {
+    val lines = raw.replace("\\r\\n", "\\n").split("\\n")
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        lines.forEach { line ->
+            val trimmed = line.trim()
+            if (trimmed.isBlank()) Spacer(Modifier.height(3.dp))
+            else {
+                val heading = trimmed.startsWith("### ") || trimmed.startsWith("## ") || trimmed.startsWith("# ")
+                val bullet = trimmed.startsWith("- ") || trimmed.startsWith("* ") || trimmed.startsWith("• ")
+                val numbered = Regex("^\\\\d+[.)]\\\\s+").containsMatchIn(trimmed)
+                val clean = when { trimmed.startsWith("### ") -> trimmed.drop(4); trimmed.startsWith("## ") -> trimmed.drop(3); trimmed.startsWith("# ") -> trimmed.drop(2); bullet -> trimmed.drop(2); numbered -> trimmed.replaceFirst(Regex("^\\\\d+[.)]\\\\s+"), ""); else -> trimmed }
+                Text(buildAnnotatedString {
+                    val boldRegex = Regex("\\\\*\\\\*(.+?)\\\\*\\\\*")
+                    var cursor = 0
+                    boldRegex.findAll(clean).forEach { match ->
+                        append(clean.substring(cursor, match.range.first))
+                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(match.groupValues[1]) }
+                        cursor = match.range.last + 1
+                    }
+                    append(clean.substring(cursor))
+                }, style = if (heading) MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold) else MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = if (bullet || numbered then Modifier.padding(start = 6.dp) else Modifier)
+                )
             }
         }
     }
