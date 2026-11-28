@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
@@ -75,7 +76,7 @@ fun DiscoverScholarsScreen(client: SupabaseClient) {
             }
             Spacer(Modifier.height(5.dp)); Text("Meet students across departments and academic levels.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        item { OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Search names, departments or interests…") }, leadingIcon = { Icon(Icons.Default.Search, null) }, shape = RoundedCornerShape(16.dp)) }
+        item { OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Search names, departments or interests…") }, leadingIcon = { Icon(Icons.Default.Search, null) }, trailingIcon = { if (query.isNotBlank()) IconButton(onClick = { query = "" }) { Icon(Icons.Default.Close, "Clear search") } }, shape = RoundedCornerShape(16.dp)) }
         if (!loading && error == null && scholars.isNotEmpty()) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -84,7 +85,7 @@ fun DiscoverScholarsScreen(client: SupabaseClient) {
                         FilterChip(selected = departmentFilter == "All departments", onClick = { departmentFilter = "All departments" }, label = { Text("All") })
                         departments.forEach { dept -> FilterChip(selected = departmentFilter == dept, onClick = { departmentFilter = dept }, label = { Text(dept, maxLines = 1) }) }
                     }
-                    Text("Academic level", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    if (departmentFilter != "All departments" || levelFilter != "All levels" || query.isNotBlank()) { TextButton(onClick = { departmentFilter = "All departments"; levelFilter = "All levels"; query = "" }) { Text("Clear all filters") } }; Text("Academic level", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(selected = levelFilter == "All levels", onClick = { levelFilter = "All levels" }, label = { Text("All") })
                         levels.forEach { level -> FilterChip(selected = levelFilter == level, onClick = { levelFilter = level }, label = { Text(level) }) }
