@@ -60,7 +60,7 @@ import java.util.Locale
 
 private data class FeedCategory(val slug: String, val name: String, val discipline: String = "General", val whatsappUrl: String? = null)
 private data class FeedMedia(val url: String, val thumbnail: String?, val mediaType: String, val filename: String)
-private data class FeedPost(val id: String, val author: String, val authorProfileId: String?, val isMine: Boolean, val followingAuthor: Boolean, val department: String, val level: String, val title: String, val content: String, val category: String, val createdAt: String, val reactions: Int, val comments: Int, val media: List<FeedMedia>, val resource: String?, val featured: Boolean, val liked: Boolean, val saved: Boolean)
+private data class FeedPost(val id: String, val author: String, val authorProfileId: String?, val isMine: Boolean, val followingAuthor: Boolean, val department: String, val level: String, val title: String, val content: String, val category: String, val hashtags: List<String>, val createdAt: String, val reactions: Int, val comments: Int, val media: List<FeedMedia>, val resource: String?, val featured: Boolean, val liked: Boolean, val saved: Boolean)
 
 
 private suspend fun uploadComposerAttachment(client: SupabaseClient, context: android.content.Context, bridgeToken: String?, uri: Uri, kind: String): JSONObject {
@@ -146,6 +146,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
             p.optBoolean("isMine", p.optBoolean("is_mine")), p.optBoolean("viewerFollowsAuthor", p.optBoolean("viewer_follows_author")),
             p.optString("authorDepartment", p.optString("author_department")), p.optString("authorLevel", p.optString("author_level")),
             p.optString("title"), p.optString("content"), p.optString("categorySlug", p.optString("category_slug", "general")),
+            (p.optJSONArray("hashtags") ?: JSONArray()).let { tags -> (0 until tags.length()).map { tags.optString(it).removePrefix("#") }.filter { it.isNotBlank() } },
             p.optString("createdAt", p.optString("created_at")), p.optInt("reactionCount", p.optInt("reaction_count")),
             p.optInt("commentCount", p.optInt("comment_count")), media,
             p.optString("resourceUrl", p.optString("resource_url")).takeIf { it.startsWith("https://") },
@@ -268,6 +269,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
         var editTitle by remember(target.id) { mutableStateOf(target.title) }
         var editContent by remember(target.id) { mutableStateOf(target.content) }
         var editResource by remember(target.id) { mutableStateOf(target.resource.orEmpty()) }
+        var editTags by remember(target.id) { mutableStateOf(target.hashtags.joinToString(" ")) }
         var saving by remember { mutableStateOf(false) }
         var editError by remember { mutableStateOf<String?>(null) }
         AlertDialog(onDismissRequest = { if (!saving) editingPost = null }, title = { Text("Edit post") },
@@ -275,12 +277,13 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
                 OutlinedTextField(editTitle, { editTitle = it }, label = { Text("Title") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(editContent, { editContent = it }, label = { Text("Post") }, minLines = 3, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(editResource, { editResource = it }, label = { Text("HTTPS resource URL") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(editTags, { editTags = it }, label = { Text("Hashtags") }, modifier = Modifier.fillMaxWidth())
                 editError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             } },
             confirmButton = { Button(enabled = !saving && editContent.isNotBlank(), onClick = {
                 saving = true
                 scope.launch { try {
-                    invokeAction("update_feed_post", JSONObject().put("postId", target.id).put("title", editTitle.trim()).put("content", editContent.trim()).put("resourceUrl", editResource.trim().takeIf { it.startsWith("https://") }))
+                    invokeAction("update_feed_post", JSONObject().put("postId", target.id).put("title", editTitle.trim()).put("content", editContent.trim()).put("resourceUrl", editResource.trim().takeIf { it.startsWith("https://") }).put("hashtags", JSONArray(editTags.split(Regex("[,\\s]+")).map { it.trim().removePrefix("#").filter { ch -> ch.isLetterOrDigit() || ch == '_' } }.filter { it.isNotBlank() }.distinct().take(12)))
                     editingPost = null
                 } catch (e: Exception) { editError = e.message ?: "Update failed" } finally { saving = false } }
             }) { Text(if (saving) "Saving…" else "Save changes") } },
@@ -323,7 +326,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
         var attachmentKind by remember { mutableStateOf("") }
         var attachmentName by remember { mutableStateOf("") }
         LaunchedEffect(title, content, resource, tags, postCategory, kind) {
-            if (!busy) draftPrefs.edit().putString(draftKey, JSONObject().put("title", title).put("content", content).put("resource", resource).put("tags", tags).put("category", postCategory).put("kind", kind).toString()).apply()
+            if (!busy) draftPrefs.edit().putString(draftKey, JSONObject().put("title", title).put("content", content).put("resource", resource).put("tags", tags).put("category", postCategory).put("kind", kind).put("visibility", visibility).toString()).apply()
         }
         val imageVideoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { picked ->
             if (picked != null) { attachmentUri = picked; attachmentKind = if ((context.contentResolver.getType(picked) ?: "").startsWith("video/")) "video" else "image"; attachmentName = picked.lastPathSegment?.substringAfterLast('/') ?: "Selected media" }
@@ -353,6 +356,8 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
                     }
                 }
                 OutlinedTextField(tags, { tags = it }, label = { Text("Hashtags (optional)") }, modifier = Modifier.fillMaxWidth())
+                Text("Visibility", fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("PUBLIC", "DEPARTMENT").forEach { mode -> FilterChip(visibility == mode, { visibility = mode }, label = { Text(if (mode == "PUBLIC") "Public" else "Department") }) } }
                 Text("Category", fontWeight = FontWeight.SemiBold)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) { categories.forEach { c -> FilterChip(postCategory == c.slug, { postCategory = c.slug }, label = { Text(c.name) }) } }
                 if (busy) {
@@ -373,7 +378,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
                         val hashtagList = tags.split(Regex("[,\\s]+")).map { it.trim().removePrefix("#") }.filter { it.isNotBlank() }.distinct().take(10)
                         val body = JSONObject().put("categorySlug", postCategory).put("postType", when (attachmentKind) { "image" -> "IMAGE"; "video" -> "VIDEO"; "document" -> "RESOURCE"; else -> kind }).put("visibility", "PUBLIC")
                             .put("title", title.trim()).put("content", content.trim())
-                            .put("resourceUrl", resource.trim().takeIf { it.startsWith("https://") }).put("hashtags", JSONArray(hashtagList))
+                            .put("visibility", visibility).put("resourceUrl", resource.trim().takeIf { it.startsWith("https://") }).put("hashtags", JSONArray(hashtagList))
                         if (attachmentUri != null) {
                             publishError = "Uploading attachment…"
                             val mediaItem = uploadComposerAttachment(client, context, bridgeToken, attachmentUri!!, attachmentKind)
@@ -506,6 +511,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
                     Surface(color = MedicalTeal.copy(alpha = .1f), shape = RoundedCornerShape(8.dp)) { Text(post.category.replace('_', ' '), Modifier.padding(horizontal = 8.dp, vertical = 4.dp), color = MedicalTeal, style = MaterialTheme.typography.labelSmall) }
                     if (post.title.isNotBlank()) Text(post.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                     if (post.content.isNotBlank()) Text(post.content, style = MaterialTheme.typography.bodyMedium, lineHeight = 21.sp)
+                    if (post.hashtags.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) { post.hashtags.forEach { tag -> Surface(color = MedicalTeal.copy(alpha = .08f), shape = RoundedCornerShape(8.dp)) { Text("#$tag", Modifier.padding(horizontal = 7.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall, color = MedicalTeal) } } }
                     post.media.forEach { m -> if (m.mediaType == "document") Card(shape = RoundedCornerShape(13.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) { Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.PictureAsPdf, null, tint = MedicalTeal, modifier = Modifier.size(30.dp)); Column(Modifier.weight(1f).padding(horizontal = 8.dp)) { Text(m.filename.ifBlank { "Study document" }, fontWeight = FontWeight.SemiBold, maxLines = 2); Text("PDF / document", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall) }; TextButton(onClick = { uri.openUri(m.url) }) { Text("Open") } } } else { AsyncImage(model = m.thumbnail ?: m.url, contentDescription = if(m.mediaType == "video") "Video attachment thumbnail" else "Post image", modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp).clip(RoundedCornerShape(13.dp))); if (m.mediaType == "video") OutlinedButton(onClick = { runCatching { uri.openUri(m.url) }.onFailure { message = "Unable to open video" }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.PlayArrow, null); Text("Play video") } } }
                     post.resource?.let { link -> OutlinedButton(onClick = { uri.openUri(link) }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Link, null); Spacer(Modifier.width(5.dp)); Text("Open attached resource") } }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f))
