@@ -511,7 +511,7 @@ fun StudyMaterialsScreen(
       },
       text = {
         Text(
-          "This lecture document and past question archive is exclusive to MEDRAD Study Squad Premium members. Upgrade to unlock full access across all devices.",
+          "This item is currently restricted. You can explore community discussions and shared resources in Medical Feeds while you continue studying.",
           style = MaterialTheme.typography.bodyMedium
         )
       },
@@ -527,10 +527,10 @@ fun StudyMaterialsScreen(
           ),
           shape = RoundedCornerShape(8.dp)
         ) {
-          Icon(Icons.Default.WorkspacePremium, contentDescription = null,
+          Icon(Icons.Default.Newspaper, contentDescription = null,
       modifier = Modifier.size(16.dp))
           Spacer(modifier = Modifier.width(6.dp))
-          Text("View Premium Plans")
+          Text("Explore Medical Feeds")
         }
       },
       dismissButton = {
