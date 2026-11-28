@@ -501,6 +501,23 @@ class SupabaseClient(private val context: Context) {
       Result.failure(e)
     }
   }
+  /** Tutor Booking API requests use the existing Supabase session JWT and the deployed tutor-api Edge Function. */
+  suspend fun tutorApiRequest(action: String, payload: org.json.JSONObject = org.json.JSONObject()): Result<String> = withContext(Dispatchers.IO) {
+    try {
+      val baseUrl = SupabaseConfig.getUrl(context).trimEnd('/')
+      val apiKey = SupabaseConfig.getPublishableKey(context)
+      val requestPayload = org.json.JSONObject(payload.toString()).put("action", action)
+      val request = Request.Builder().url("$baseUrl/functions/v1/tutor-api")
+        .post(requestPayload.toString().toRequestBody(jsonMediaType))
+        .addHeader("apikey", apiKey)
+        .addHeader("Authorization", "Bearer ${getAuthToken() ?: apiKey}")
+        .build()
+      val response = okHttpClient.newCall(request).execute()
+      val body = response.body?.string().orEmpty()
+      if (response.isSuccessful) Result.success(body) else Result.failure(Exception("Tutor Booking API HTTP ${response.code}: ${body.take(300)}"))
+    } catch (e: Exception) { Result.failure(e) }
+  }
+
   /** Medical Feeds API requests use the existing Supabase Edge Function and never change auth state. */
   suspend fun medicalFeedsRequest(action: String, payload: org.json.JSONObject = org.json.JSONObject(), bridgeToken: String? = null): Result<String> = withContext(Dispatchers.IO) {
     try {
