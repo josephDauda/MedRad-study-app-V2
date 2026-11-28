@@ -37,12 +37,19 @@ import android.graphics.BitmapFactory
 import android.util.Base64
 
 private data class AIMessage(val role: String, val text: String, val imageData: String? = null, val imageMime: String? = null)
-private enum class AIMode(val api: String, val label: String) { TUTOR("tutor", "Tutor"), QUIZ("quiz", "Quiz"), SUMMARY("summarize", "Summarize") }
+private enum class AIMode(val api: String, val label: String) { TUTOR("tutor", "Study tutor"), QUIZ("quiz", "Quiz maker"), SUMMARY("summarize", "Summarize notes") }
+
+private val AIStarterPrompts = listOf(
+    "Explain a difficult health-science topic simply.",
+    "Create 5 MCQs with answers and explanations.",
+    "Compare two concepts from my course.",
+    "Summarize these lecture notes into a revision guide."
+)
 
 @Composable
 fun MedicsAIScreen(client: SupabaseClient) {
     val context = LocalContext.current
-    var messages by remember { mutableStateOf(listOf(AIMessage("assistant", "Welcome to Medics AI! Ask about health sciences, study skills, or course topics. Choose Tutor, Quiz, or Summarize mode."))) }
+    var messages by remember { mutableStateOf(emptyList<AIMessage>()) }
     var input by remember { mutableStateOf("") }
     var mode by remember { mutableStateOf(AIMode.TUTOR) }
     var busy by remember { mutableStateOf(false) }
@@ -91,9 +98,9 @@ fun MedicsAIScreen(client: SupabaseClient) {
                     }
                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
                         Text("Medics AI", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text("Multidisciplinary study assistant", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Medicine • Nursing • Radiography • Allied Health", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    IconButton(onClick = { messages = listOf(messages.first()); error = null }) { Icon(Icons.Default.DeleteOutline, "Clear chat") }
+                    IconButton(onClick = { messages = emptyList(); error = null; input = "" }, enabled = !busy) { Icon(Icons.Default.DeleteOutline, "Clear chat") }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 10.dp)) {
                     AIMode.values().forEach { m -> FilterChip(selected = mode == m, onClick = { mode = m }, label = { Text(m.label) }) }
@@ -132,14 +139,14 @@ fun MedicsAIScreen(client: SupabaseClient) {
                 Column {
                     Text(error!!, color = MaterialTheme.colorScheme.error)
                     TextButton(onClick = {
-                        messages.lastOrNull { it.role == "user" }?.text?.let { p -> scope.launch { send(p) } }
+                        messages.lastOrNull { it.role == "user" }?.text?.let { p -> scope.launch { send(p, retryLast = true) } }
                     }) { Text("Retry") }
                 }
             }
         }
         Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 3.dp) {
             Row(Modifier.fillMaxWidth().imePadding().padding(10.dp), verticalAlignment = Alignment.Bottom) {
-                OutlinedTextField(input, { input = it }, Modifier.weight(1f), placeholder = { Text("Ask Medics AI…") }, maxLines = 4, shape = RoundedCornerShape(18.dp))
+                OutlinedTextField(input, { if (it.length <= 6000) input = it }, Modifier.weight(1f), placeholder = { Text(when (mode) { AIMode.SUMMARY -> "Paste your notes here…"; AIMode.QUIZ -> "Topic, level, and number of questions…"; else -> "Ask your study question…" }) }, maxLines = 4, shape = RoundedCornerShape(18.dp))
                 IconButton(onClick = { scope.launch { send(input) } }, enabled = input.isNotBlank() && !busy) { Icon(Icons.Default.Send, "Send", tint = MaterialTheme.colorScheme.primary) }
             }
         }
