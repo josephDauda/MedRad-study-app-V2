@@ -125,8 +125,8 @@ fun TutorDirectoryScreen(client: SupabaseClient) {
     suspend fun loadBookings() {
         loadingBookings = true
         try {
-            val data = request("student_list_bookings")
-            bookings = data.optJSONArray("data")?.let { arr -> (0 until arr.length()).mapNotNull { arr.optJSONObject(it) } } ?: emptyList()
+            val envelope = request("student_list_bookings")
+            bookings = envelope.optJSONArray("data")?.let { arr -> (0 until arr.length()).mapNotNull { arr.optJSONObject(it) } } ?: emptyList()
         } catch (e: Exception) { notice = e.message ?: "Unable to load your bookings." }
         finally { loadingBookings = false }
     }
@@ -134,8 +134,9 @@ fun TutorDirectoryScreen(client: SupabaseClient) {
         actionBusy = true
         try {
             val payload = JSONObject().put("tutorProfileId", tutor.id).put("courseCode", course.trim()).put("topic", topic.trim()).put("hours", hours).put("preferredDate", date).put("preferredTime", time.trim()).put("preferredLocation", location.trim()).put("notes", notes.trim())
-            val data = request("student_create_booking", payload)
-            notice = "Booking created successfully. Total: ₦${data.optInt("total_fee", hours*TUTOR_RATE).toString().reversed().chunked(3).joinToString(",").reversed()} — please check My Bookings for transfer details."
+            val envelope = request("student_create_booking", payload)
+            val data = envelope.optJSONObject("data") ?: JSONObject()
+            notice = "Booking created successfully. Total fee: ₦${data.optInt("total_fee", hours*TUTOR_RATE)}. Check My Bookings for transfer details."
             bookTutor = null
             activeTab = 1
             loadBookings()
@@ -147,7 +148,8 @@ fun TutorDirectoryScreen(client: SupabaseClient) {
     suspend fun loadBankDetails(id: String) {
         bankLoadingId = id
         try {
-            val d = request("student_get_booking_bank_details", JSONObject().put("bookingId", id))
+            val envelope = request("student_get_booking_bank_details", JSONObject().put("bookingId", id))
+            val d = envelope.optJSONObject("data") ?: JSONObject()
             bankDetails = BankDetails(d.optString("tutorName"), d.optString("bankName"), d.optString("accountName"), d.optString("accountNumber"), d.optInt("totalFee"))
             bankBookingId = id
         } catch (e: Exception) { notice = e.message ?: "Unable to load bank details." }
@@ -156,7 +158,8 @@ fun TutorDirectoryScreen(client: SupabaseClient) {
     suspend fun cancelBooking(b: JSONObject, reason: String) {
         actionBusy = true
         try {
-            val d = request("student_cancel_booking", JSONObject().put("bookingId", b.optString("id")).put("cancellationReason", reason))
+            val envelope = request("student_cancel_booking", JSONObject().put("bookingId", b.optString("id")).put("cancellationReason", reason))
+            val d = envelope.optJSONObject("data") ?: JSONObject()
             bookings = bookings.map { if (it.optString("id") == d.optString("id")) d else it }
             notice = "Booking cancelled."
             cancelBooking = null
@@ -175,7 +178,8 @@ fun TutorDirectoryScreen(client: SupabaseClient) {
             }
             val payload = JSONObject().put("bookingId", b.optString("id")).put("paymentReference", receiptReference.trim()).put("receiptNote", receiptNote.trim())
             if (upload != null) payload.put("receiptUpload", upload)
-            val d = request("student_submit_receipt", payload)
+            val envelope = request("student_submit_receipt", payload)
+            val d = envelope.optJSONObject("data") ?: JSONObject()
             bookings = bookings.map { if (it.optString("id") == d.optString("id")) d else it }
             receiptBooking = null; receiptUri = null; receiptName = ""; receiptReference = ""; receiptNote = ""
             notice = "Payment evidence submitted. Your tutor will review it."
@@ -293,7 +297,7 @@ private fun BookingRequestDialog(t: Tutor, busy: Boolean, onDismiss: () -> Unit,
         OutlinedTextField(location,{location=it},label={Text("Location / online mode")},singleLine=true)
         OutlinedTextField(notes,{notes=it},label={Text("Notes (optional)")},minLines=2)
         Text("Your booking is recorded as awaiting payment. Tutor bank details are displayed privately in My Bookings.", style=MaterialTheme.typography.bodySmall)
-    } }, confirmButton={ Button(onClick={ onSubmit(course,topic,parsedHours,date,time,location,notes) },enabled=!busy && course.isNotBlank() && topic.isNotBlank() && date.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && time.isNotBlank() && location.isNotBlank() && hours.toIntOrNull() in 1..24) { Text(if(busy) "Submitting…" else "Submit Booking") } }, dismissButton={ TextButton(onClick=onDismiss,enabled=!busy){Text("Cancel")} })
+    } }, confirmButton={ Button(onClick={ onSubmit(course,topic,parsedHours,date,time,location,notes) },enabled=!busy && course.isNotBlank() && topic.isNotBlank() && date.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && time.isNotBlank() && location.isNotBlank() && (hours.toIntOrNull()?.let { it in 1..24 } == true)) { Text(if(busy) "Submitting…" else "Submit Booking") } }, dismissButton={ TextButton(onClick=onDismiss,enabled=!busy){Text("Cancel")} })
 }
 @Composable
 private fun StudentBookingCard(b: JSONObject, bankBusy: Boolean, onBank: ()->Unit, onReceipt: ()->Unit, onCancel: ()->Unit) {
