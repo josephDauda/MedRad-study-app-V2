@@ -57,6 +57,8 @@ fun AdminTutorManagementScreen(adminViewModel: AdminViewModel, currentUser: User
     var message by remember { mutableStateOf("") }
     var assignEmail by remember { mutableStateOf("") }
     var bookingFilter by remember { mutableStateOf("ALL") }
+    var tutorSearch by remember { mutableStateOf("") }
+    var tutorStatusFilter by remember { mutableStateOf("ALL") }
     var confirmRemove by remember { mutableStateOf<JSONObject?>(null) }
     var cancelBooking by remember { mutableStateOf<JSONObject?>(null) }
     var cancelReason by remember { mutableStateOf("") }
@@ -79,6 +81,14 @@ fun AdminTutorManagementScreen(adminViewModel: AdminViewModel, currentUser: User
             result.onSuccess { raw -> bookingRows = runCatching { parseRows(raw) }.getOrDefault(emptyList()) }
                 .onFailure { message = it.message ?: "Could not load bookings." }
         }
+    }
+    val filteredTutors = tutorRows.filter { tutor ->
+        val search = tutorSearch.trim()
+        val name = tutor.optString("display_name", tutor.optString("user_email"))
+        val email = tutor.optString("user_email")
+        val status = tutor.optString("listing_status", "PENDING")
+        (search.isBlank() || name.contains(search, ignoreCase = true) || email.contains(search, ignoreCase = true)) &&
+            (tutorStatusFilter == "ALL" || status.equals(tutorStatusFilter, ignoreCase = true))
     }
     LaunchedEffect(bookingFilter) { reload() }
 
@@ -132,8 +142,18 @@ fun AdminTutorManagementScreen(adminViewModel: AdminViewModel, currentUser: User
             Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) { CircularProgressIndicator(); Text("Loading admin records…") }
         } else {
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { Text("Tutor listings", style = MaterialTheme.typography.titleMedium) }
-                items(tutorRows) { tutor ->
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Tutor listings", style = MaterialTheme.typography.titleMedium)
+                        OutlinedTextField(tutorSearch, { tutorSearch = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Search tutors by name or email") }, singleLine = true)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(listOf("ALL", "PENDING", "ACTIVE", "SUSPENDED")) { state ->
+                                FilterChip(selected = tutorStatusFilter == state, onClick = { tutorStatusFilter = state }, label = { Text(state) })
+                            }
+                        }
+                    }
+                }
+                items(filteredTutors) { tutor ->
                     val id = tutor.optString("id")
                     val name = tutor.optString("display_name", tutor.optString("user_email", "Tutor"))
                     val email = tutor.optString("user_email")
@@ -155,6 +175,7 @@ fun AdminTutorManagementScreen(adminViewModel: AdminViewModel, currentUser: User
                         }
                     }
                 }
+                if (filteredTutors.isEmpty()) item { Text("No tutors match these filters.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(12.dp)) }
                 item { Spacer(Modifier.height(6.dp)); Text("Booking management", style = MaterialTheme.typography.titleMedium) }
                 items(bookingRows) { booking ->
                     val id = booking.optString("id")
