@@ -57,7 +57,7 @@ private const val TUTOR_RATE = 500
 private const val RECEIPT_LIMIT = 5 * 1024 * 1024
 
 private fun JSONObject.optTutorBooking(key: String, fallback: String = "") = optString(key, fallback).let { if (it == "null") fallback else it }
-private fun tutorStatusColor(status: String) = when(status.uppercase()) {
+@Composable private fun tutorStatusColor(status: String) = when(status.uppercase()) {
     "AVAILABLE", "CONFIRMED", "COMPLETED", "ACKNOWLEDGED_BY_TUTOR" -> MedicalTeal
     "CANCELLED", "UNAVAILABLE", "REFUNDED" -> MaterialTheme.colorScheme.error
     else -> WarningAmber
@@ -108,7 +108,7 @@ fun TutorDirectoryScreen(client: SupabaseClient) {
     suspend fun request(action: String, payload: JSONObject = JSONObject()): JSONObject {
         val raw = client.tutorApiRequest(action, payload).getOrElse { throw it }.let { JSONObject(it) }
         if (!raw.optBoolean("ok")) throw IllegalStateException(raw.optString("error", "Tutor Booking request failed"))
-        return raw.optJSONObject("data") ?: JSONObject()
+        return raw
     }
 
     suspend fun loadDirectory() {
@@ -240,7 +240,7 @@ fun TutorDirectoryScreen(client: SupabaseClient) {
 
     notice?.let { msg -> AlertDialog(onDismissRequest = { notice = null }, title = { Text("Tutor Booking") }, text = { Text(msg) }, confirmButton = { TextButton(onClick = { notice = null }) { Text("OK") } }) }
 
-    selectedTutor?.let { t -> AlertDialog(onDismissRequest = { selectedTutor = null }, title = { Text(t.name) }, text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) { TutorProfileHeader(t); if(t.bio.isNotBlank()) Text(t.bio); if(t.specialty.isNotBlank()) Text("Specializations: ${t.specialty}"); Text("Daily availability: ${t.hours} hours"); Text("Session rate: ₦500/hour", fontWeight = FontWeight.Bold) } }, confirmButton = { TextButton(onClick = { selectedTutor = null; bookTutor = t; if(t.status == "UNAVAILABLE") notice = "This tutor is currently unavailable." }) { Text("Book Session", enabled = false) } }, dismissButton = { TextButton(onClick = { selectedTutor = null }) { Text("Close") } }) }
+    selectedTutor?.let { t -> AlertDialog(onDismissRequest = { selectedTutor = null }, title = { Text(t.name) }, text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) { TutorProfileHeader(t); if(t.bio.isNotBlank()) Text(t.bio); if(t.specialty.isNotBlank()) Text("Specializations: ${t.specialty}"); Text("Daily availability: ${t.hours} hours"); Text("Session rate: ₦500/hour", fontWeight = FontWeight.Bold) } }, confirmButton = { TextButton(enabled = t.status.uppercase() != "UNAVAILABLE", onClick = { selectedTutor = null; bookTutor = t }) { Text("Book Session") } }, dismissButton = { TextButton(onClick = { selectedTutor = null }) { Text("Close") } }) }
 
     bookTutor?.let { t -> BookingRequestDialog(t, actionBusy, onDismiss = { if(!actionBusy) bookTutor = null }, onSubmit = { course, topic, hours, date, time, location, notes -> scope.launch { createBooking(t, course, topic, hours, date, time, location, notes) } }) }
 
