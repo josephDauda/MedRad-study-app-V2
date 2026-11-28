@@ -36,7 +36,7 @@ fun TutorDirectoryScreen(client: SupabaseClient) {
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
-    var availabilityFilter by remember { mutableStateOf("ALL") } }
+    var availabilityFilter by remember { mutableStateOf("ALL") }
     val scope = rememberCoroutineScope()
     suspend fun load() {
         loading = true; error = null
