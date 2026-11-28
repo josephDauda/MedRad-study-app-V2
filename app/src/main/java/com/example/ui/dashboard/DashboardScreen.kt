@@ -953,7 +953,7 @@ fun DashboardScreen(
                 color = MaterialTheme.colorScheme.onSurface
               )
               Text(
-                text = if (user.isPremium || user.role == "ADMIN") "Unlimited questions active (Premium Account)" else "$dailyAllowance / 15 questions remaining today",
+                text = if (user.isPremium || user.role == "ADMIN") "Unlimited practice allowance active" else "$dailyAllowance / 15 questions remaining today",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
               )
