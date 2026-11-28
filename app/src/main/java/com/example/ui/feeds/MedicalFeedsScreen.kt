@@ -53,6 +53,7 @@ import com.example.ui.theme.AcademicNavy
 import com.example.ui.theme.MedicalTeal
 import com.example.ui.theme.WarningAmber
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -234,6 +235,27 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
             loading = false
             verifyDialog = true
         } else refresh()
+    }
+
+    LaunchedEffect(bridgeToken, bridgeExpiry) {
+        val token = bridgeToken
+        if (token.isNullOrBlank()) {
+            feedUnreadCount = 0
+        } else {
+            while (bridgeExpiry > System.currentTimeMillis()) {
+                runCatching {
+                    val res = client.medicalFeedsRequest("list_feed_notifications", JSONObject(), token)
+                    val json = JSONObject(res.getOrElse { throw it })
+                    if (json.optBoolean("ok")) {
+                        val arr = json.optJSONArray("data") ?: JSONArray()
+                        feedUnreadCount = (0 until arr.length()).count { idx -> !arr.optJSONObject(idx)?.optBoolean("isRead", arr.optJSONObject(idx)?.optBoolean("is_read") ?: false).orFalse() }
+                    }
+                }
+                val remaining = bridgeExpiry - System.currentTimeMillis()
+                if (remaining <= 0L) break
+                delay(minOf(30_000L, remaining))
+            }
+        }
     }
 
     imagePreviewUrl?.let { preview ->
