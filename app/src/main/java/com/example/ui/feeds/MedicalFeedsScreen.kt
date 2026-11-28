@@ -117,6 +117,10 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
     var commentLoading by remember { mutableStateOf(false) }
     var commentDraft by remember { mutableStateOf("") }
     var replyToCommentId by remember { mutableStateOf<String?>(null) }
+    var editingCommentId by remember { mutableStateOf<String?>(null) }
+    var editingCommentText by remember { mutableStateOf("") }
+    var deletingCommentId by remember { mutableStateOf<String?>(null) }
+    var reportingCommentId by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val uri = LocalUriHandler.current
     val context = LocalContext.current
@@ -364,6 +368,16 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
         )
     }
 
+    deletingCommentId?.let { targetId ->
+        AlertDialog(onDismissRequest = { deletingCommentId = null }, title = { Text("Delete comment?") }, text = { Text("Delete this comment and its replies?") },
+            confirmButton = { TextButton(onClick = { scope.launch { try { invokeAction("delete_feed_comment", JSONObject().put("commentId", targetId)); commentList = commentList.filterNot { it.optString("id") == targetId || it.optString("parentCommentId", it.optString("parent_comment_id")) == targetId }; deletingCommentId = null } catch (e: Exception) { message = e.message } } }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(onClick = { deletingCommentId = null }) { Text("Cancel") } })
+    }
+    reportingCommentId?.let { targetId ->
+        AlertDialog(onDismissRequest = { reportingCommentId = null }, title = { Text("Report comment") }, text = { Text("Send this comment to moderators for review?") },
+            confirmButton = { TextButton(onClick = { scope.launch { try { invokeAction("report_feed_content", JSONObject().put("targetType", "COMMENT").put("targetId", targetId).put("reason", "INAPPROPRIATE")); reportingCommentId = null } catch (e: Exception) { message = e.message } } }) { Text("Report") } },
+            dismissButton = { TextButton(onClick = { reportingCommentId = null }) { Text("Cancel") } })
+    }
     if (commentTarget != null) {
         AlertDialog(onDismissRequest = { commentTarget = null }, title = { Text("Add a comment") },
             text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -373,10 +387,29 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
                 else if (commentList.isEmpty()) Text("No comments yet. Start the discussion.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 else commentList.filter { it.optString("parentCommentId", it.optString("parent_comment_id")).isBlank() }.forEach { c ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(c.optString("authorName", "Scholar") + ": " + c.optString("content"), style = MaterialTheme.typography.bodySmall)
-                        TextButton(onClick = { replyToCommentId = c.optString("id"); commentDraft = "" }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text("Reply", style = MaterialTheme.typography.labelSmall) }
+                        if (editingCommentId == c.optString("id")) {
+                            OutlinedTextField(editingCommentText, { editingCommentText = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Edit comment") })
+                            Row { TextButton(onClick = { scope.launch { try { invokeAction("update_feed_comment", JSONObject().put("commentId", editingCommentId).put("content", editingCommentText.trim())); editingCommentId = null } catch (e: Exception) { message = e.message } } }, enabled = editingCommentText.isNotBlank()) { Text("Save") }; TextButton(onClick = { editingCommentId = null }) { Text("Cancel") } }
+                        } else Text(c.optString("authorName", "Scholar") + ": " + c.optString("content"), style = MaterialTheme.typography.bodySmall)
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            TextButton(onClick = { replyToCommentId = c.optString("id"); commentDraft = "" }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text("Reply", style = MaterialTheme.typography.labelSmall) }
+                            if (c.optBoolean("isMine")) {
+                                TextButton(onClick = { editingCommentId = c.optString("id"); editingCommentText = c.optString("content") }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text("Edit", style = MaterialTheme.typography.labelSmall) }
+                                TextButton(onClick = { deletingCommentId = c.optString("id") }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text("Delete", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error) }
+                            }
+                            TextButton(onClick = { reportingCommentId = c.optString("id") }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text("Report", style = MaterialTheme.typography.labelSmall) }
+                        }
                         commentList.filter { it.optString("parentCommentId", it.optString("parent_comment_id")) == c.optString("id") }.forEach { reply ->
-                            Text("↳ " + reply.optString("authorName", "Scholar") + ": " + reply.optString("content"), modifier = Modifier.padding(start = 14.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Column(Modifier.padding(start = 14.dp)) {
+                                Text("↳ " + reply.optString("authorName", "Scholar") + ": " + reply.optString("content"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Row {
+                                    if (reply.optBoolean("isMine")) {
+                                        TextButton(onClick = { editingCommentId = reply.optString("id"); editingCommentText = reply.optString("content") }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) { Text("Edit", style = MaterialTheme.typography.labelSmall) }
+                                        TextButton(onClick = { deletingCommentId = reply.optString("id") }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) { Text("Delete", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error) }
+                                    }
+                                    TextButton(onClick = { reportingCommentId = reply.optString("id") }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) { Text("Report", style = MaterialTheme.typography.labelSmall) }
+                                }
+                            }
                         }
                     }
                 }
