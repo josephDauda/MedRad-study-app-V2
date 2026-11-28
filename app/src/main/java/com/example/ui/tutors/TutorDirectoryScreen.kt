@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,6 +76,7 @@ fun TutorDirectoryScreen(client: SupabaseClient) {
     var query by remember { mutableStateOf("") }
     var availabilityFilter by remember { mutableStateOf("ALL") }
     var activeTab by remember { mutableStateOf(0) }
+    var bookingFilter by remember { mutableStateOf("ALL") }
     var selectedTutor by remember { mutableStateOf<Tutor?>(null) }
     var bookTutor by remember { mutableStateOf<Tutor?>(null) }
     var bankDetails by remember { mutableStateOf<BankDetails?>(null) }
@@ -189,7 +191,7 @@ fun TutorDirectoryScreen(client: SupabaseClient) {
 
     LaunchedEffect(Unit) { loadDirectory() }
 
-    val filtered = tutors.filter { tutor ->
+    val filteredBookings = bookings.filter { b -> when(bookingFilter) { "ACTIVE" -> b.optString("booking_status") !in listOf("COMPLETED", "CANCELLED"); "COMPLETED" -> b.optString("booking_status") == "COMPLETED"; "CANCELLED" -> b.optString("booking_status") == "CANCELLED"; else -> true } }\n    val filtered = tutors.filter { tutor ->
         val q = query.trim()
         (q.isBlank() || listOf(tutor.name, tutor.level, tutor.degree, tutor.specialty, tutor.bio).any { it.contains(q, true) }) &&
         (availabilityFilter == "ALL" || tutor.status.equals(availabilityFilter, true))
@@ -286,7 +288,7 @@ private fun BookingRequestDialog(t: Tutor, busy: Boolean, onDismiss: () -> Unit,
     var course by remember { mutableStateOf("") }; var topic by remember { mutableStateOf("") }; var hours by remember { mutableStateOf("2") }
     var date by remember { mutableStateOf(java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())) }
     var time by remember { mutableStateOf("4:00 PM - 6:00 PM") }; var location by remember { mutableStateOf("FAHS Library / Reading Room") }; var notes by remember { mutableStateOf("") }
-    val parsedHours=hours.toIntOrNull()?.coerceIn(1,24) ?: 1
+    val parsedHours=hours.toIntOrNull()?.coerceIn(1,24) ?: 1\n    val dateValid = runCatching { java.time.LocalDate.parse(date).isEqual(java.time.LocalDate.parse(date)) && !java.time.LocalDate.parse(date).isBefore(java.time.LocalDate.now()) }.getOrDefault(false)
     AlertDialog(onDismissRequest=onDismiss, title={ Text("Request tutoring session") }, text={ Column(Modifier.heightIn(max=520.dp).verticalScroll(rememberScrollState()), verticalArrangement=Arrangement.spacedBy(9.dp)) {
         TutorProfileHeader(t); Text("₦500/hour • Estimated total ₦${parsedHours*TUTOR_RATE}", color=MedicalTeal, fontWeight=FontWeight.Bold)
         OutlinedTextField(course,{course=it},label={Text("Course code *")},singleLine=true)
@@ -297,7 +299,7 @@ private fun BookingRequestDialog(t: Tutor, busy: Boolean, onDismiss: () -> Unit,
         OutlinedTextField(location,{location=it},label={Text("Location / online mode")},singleLine=true)
         OutlinedTextField(notes,{notes=it},label={Text("Notes (optional)")},minLines=2)
         Text("Your booking is recorded as awaiting payment. Tutor bank details are displayed privately in My Bookings.", style=MaterialTheme.typography.bodySmall)
-    } }, confirmButton={ Button(onClick={ onSubmit(course,topic,parsedHours,date,time,location,notes) },enabled=!busy && course.isNotBlank() && topic.isNotBlank() && date.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && time.isNotBlank() && location.isNotBlank() && (hours.toIntOrNull()?.let { it in 1..24 } == true)) { Text(if(busy) "Submitting…" else "Submit Booking") } }, dismissButton={ TextButton(onClick=onDismiss,enabled=!busy){Text("Cancel")} })
+    } }, confirmButton={ Button(onClick={ onSubmit(course,topic,parsedHours,date,time,location,notes) },enabled=!busy && course.isNotBlank() && topic.isNotBlank() && dateValid && time.isNotBlank() && location.isNotBlank() && (hours.toIntOrNull()?.let { it in 1..24 } == true)) { Text(if(busy) "Submitting…" else "Submit Booking") } }, dismissButton={ TextButton(onClick=onDismiss,enabled=!busy){Text("Cancel")} })
 }
 @Composable
 private fun StudentBookingCard(b: JSONObject, bankBusy: Boolean, onBank: ()->Unit, onReceipt: ()->Unit, onCancel: ()->Unit) {
@@ -312,7 +314,7 @@ private fun StudentBookingCard(b: JSONObject, bankBusy: Boolean, onBank: ()->Uni
             if(awaitingPayment) Button(onClick=onBank,enabled=!bankBusy,modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.AccountBalance,null); Text(if(bankBusy) "Loading transfer details…" else "View Bank Details") }
             if(awaitingPayment) OutlinedButton(onClick=onReceipt,modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.UploadFile,null); Text("Submit Payment Evidence") }
             if(status=="RECEIPT_SENT") Button(onClick=onReceipt,modifier=Modifier.fillMaxWidth()) { Text("Finalize Receipt Submission") }
-            if(status=="AWAITING_TUTOR_CONFIRMATION") Text("Receipt submitted. Waiting for tutor confirmation.",style=MaterialTheme.typography.bodySmall,color=MedicalTeal)
+            if(status=="AWAITING_TUTOR_CONFIRMATION") Text("Receipt submitted. Waiting for tutor confirmation.",style=MaterialTheme.typography.bodySmall,color=MedicalTeal)\n            val signedReceipt = b.optString("receipt_signed_url").takeIf { it.startsWith("https://") }\n            if(signedReceipt != null) OutlinedButton(onClick = { LocalUriHandler.current.openUri(signedReceipt) }, modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Description,null); Text("View submitted receipt") }
             if(status=="CONFIRMED") Text("Your session is confirmed. Coordinate details with your tutor.",style=MaterialTheme.typography.bodySmall,color=MedicalTeal)
             if(canCancel) TextButton(onClick=onCancel,modifier=Modifier.align(Alignment.End)) { Icon(Icons.Default.Cancel,null,modifier=Modifier.size(16.dp)); Text("Cancel booking") }
         }
