@@ -13,7 +13,7 @@ import org.json.JSONObject
 import com.example.data.supabase.SupabaseClient
 
 @Composable
-fun FeedActivityDialog(client: SupabaseClient, bridgeToken: String?, onDismiss: () -> Unit, onOpenPost: (String) -> Unit) {
+fun FeedActivityDialog(client: SupabaseClient, bridgeToken: String?, onDismiss: () -> Unit, onOpenPost: (String) -> Unit, onUnreadCount: (Int) -> Unit) {
     var items by remember { mutableStateOf(listOf<JSONObject>()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -26,6 +26,7 @@ fun FeedActivityDialog(client: SupabaseClient, bridgeToken: String?, onDismiss: 
             if (!json.optBoolean("ok")) throw IllegalStateException(json.optString("error", "Unable to load activity"))
             val arr = json.optJSONArray("data") ?: JSONArray()
             items = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+            onUnreadCount(items.count { !it.optBoolean("isRead", it.optBoolean("is_read")) })
         } catch (e: Exception) { error = e.message ?: "Unable to load activity" }
         finally { loading = false }
     }
