@@ -118,7 +118,7 @@ fun CommunityMembersDialog(client: SupabaseClient, bridgeToken: String?, initial
                     }
                     if (!loading && directoryHasMore) TextButton(onClick = { scope.launch { loadMembers(query, directoryNextOffset, append = true) } }) { Text("Load more scholars") }
                 } else {
-                    TextButton(onClick = { selected = null; profile = null; error = null }) { Text("← Back to directory") }
+                    TextButton(onClick = { selected = null; profile = null; error = null; connectionType = ""; scope.launch { loadMembers(query) } }) { Text("← Back to directory") }
                     if (profileLoading) repeat(3) { FeedCommentSkeleton() }
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     val p = profile ?: selected
