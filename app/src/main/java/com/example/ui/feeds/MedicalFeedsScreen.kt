@@ -287,10 +287,16 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
         var editContent by remember(target.id) { mutableStateOf(target.content) }
         var editResource by remember(target.id) { mutableStateOf(target.resource.orEmpty()) }
         var editTags by remember(target.id) { mutableStateOf(target.hashtags.joinToString(" ")) }
+        var editCategory by remember(target.id) { mutableStateOf(target.category) }
+        var editVisibility by remember(target.id) { mutableStateOf("PUBLIC") }
         var saving by remember { mutableStateOf(false) }
         var editError by remember { mutableStateOf<String?>(null) }
         AlertDialog(onDismissRequest = { if (!saving) editingPost = null }, title = { Text("Edit post") },
-            text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            text = { Column(Modifier.heightIn(max = 500.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Category", fontWeight = FontWeight.SemiBold)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) { categories.forEach { c -> FilterChip(editCategory == c.slug, { editCategory = c.slug }, label = { Text(c.name) }) } }
+                Text("Visibility", fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("PUBLIC", "DEPARTMENT").forEach { mode -> FilterChip(editVisibility == mode, { editVisibility = mode }, label = { Text(if (mode == "PUBLIC") "Public" else "Department") }) } }
                 OutlinedTextField(editTitle, { editTitle = it }, label = { Text("Title") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(editContent, { editContent = it }, label = { Text("Post") }, minLines = 3, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(editResource, { editResource = it }, label = { Text("HTTPS resource URL") }, modifier = Modifier.fillMaxWidth())
@@ -302,7 +308,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
                 scope.launch { try {
                     val editHashtags = editTags.split(Regex("[,\\s]+")).map { it.trim().removePrefix("#").filter { ch -> ch.isLetterOrDigit() || ch == '_' } }.filter { it.isNotBlank() }.distinct().take(12)
                     val editHashtagArray = JSONArray(editHashtags)
-                    invokeAction("update_feed_post", JSONObject().put("postId", target.id).put("title", editTitle.trim()).put("content", editContent.trim()).put("resourceUrl", editResource.trim().takeIf { it.startsWith("https://") }).put("hashtags", editHashtagArray))
+                    invokeAction("update_feed_post", JSONObject().put("postId", target.id).put("categorySlug", editCategory).put("visibility", editVisibility).put("title", editTitle.trim()).put("content", editContent.trim()).put("resourceUrl", editResource.trim().takeIf { it.startsWith("https://") }).put("hashtags", editHashtagArray))
                     editingPost = null
                 } catch (e: Exception) { editError = e.message ?: "Update failed" } finally { saving = false } }
             }) { Text(if (saving) "Saving…" else "Save changes") } },
