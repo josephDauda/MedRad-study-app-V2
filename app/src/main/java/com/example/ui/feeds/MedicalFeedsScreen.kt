@@ -115,6 +115,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
     var selectedCommunityProfileId by remember { mutableStateOf<String?>(null) }
     var myProfileDialog by remember { mutableStateOf(false) }
     var activityDialog by remember { mutableStateOf(false) }
+    var moderationDialog by remember { mutableStateOf(false) }
     var focusedPostId by remember { mutableStateOf("") }
     var imagePreviewUrl by remember { mutableStateOf<String?>(null) }
     var isFeedAdmin by remember { mutableStateOf(false) }
@@ -241,6 +242,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
     if (membersDialog) CommunityMembersDialog(client, bridgeToken, initialProfileId = selectedCommunityProfileId, onDismiss = { membersDialog = false; selectedCommunityProfileId = null }, onFollow = { profileId -> invokeAction("toggle_follow_author", JSONObject().put("targetProfileId", profileId)) })
     if (myProfileDialog) MyCommunityProfileDialog(client, bridgeToken, onDismiss = { myProfileDialog = false }, onBridge = { token, expiry -> bridgeToken = token; bridgeExpiry = expiry }, onSaved = { scope.launch { refreshMyCommunityProfile() } })
     if (activityDialog) FeedActivityDialog(client, bridgeToken, onDismiss = { activityDialog = false }, onOpenPost = { postId -> focusedPostId = postId; sort = "latest"; category = "all"; discipline = "ALL"; type = "ALL"; search = "" })
+    if (moderationDialog && isFeedAdmin) FeedModerationDialog(client, bridgeToken, onDismiss = { moderationDialog = false })
 
     if (verifyDialog) {
         var email by remember { mutableStateOf("") }
@@ -505,6 +507,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
                 Column(Modifier.weight(1f).padding(start = 12.dp)) { Text("MEDICAL COMMUNITY", color = MedicalTeal, fontSize = 10.sp, letterSpacing = 1.1.sp, fontWeight = FontWeight.Bold); Text("Medical Feeds", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
                 IconButton(onClick = { if (bridgeToken.isNullOrBlank() || bridgeExpiry <= System.currentTimeMillis() + 15000) verifyDialog = true else activityDialog = true }) { Icon(Icons.Default.Notifications, "Community activity", tint = MedicalTeal) }
                 TextButton(onClick = { myProfileDialog = true }) { Text("My Profile", color = MedicalTeal) }
+                if (isFeedAdmin) TextButton(onClick = { if (bridgeToken.isNullOrBlank() || bridgeExpiry <= System.currentTimeMillis() + 15000) verifyDialog = true else moderationDialog = true }) { Text("Moderation", color = MedicalTeal) }
                 TextButton(onClick = { membersDialog = true }) { Text("Scholars", color = MedicalTeal) }
                 IconButton(onClick = { scope.launch { refresh() } }, enabled = !loading) { Icon(Icons.Default.Refresh, "Refresh", tint = MedicalTeal) }
             }
