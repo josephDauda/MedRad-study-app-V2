@@ -219,7 +219,7 @@ fun TutorDirectoryScreen(client: SupabaseClient) {
         if (activeTab == 0) {
             item {
                 OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp), placeholder = { Text("Search tutor, level, specialty…") }, leadingIcon = { Icon(Icons.Default.Search, null) }, trailingIcon = { if (query.isNotBlank()) IconButton(onClick = { query = "" }) { Icon(Icons.Default.Close, "Clear") } })
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) { listOf("ALL", "AVAILABLE", "BUSY").forEach { s -> FilterChip(selected = availabilityFilter == s, onClick = { availabilityFilter = s }, label = { Text(s.lowercase().replaceFirstChar { it.uppercase() }) }) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) { listOf("ALL", "AVAILABLE", "BUSY").forEach { s -> FilterChip(selected = availabilityFilter == s, onClick = { availabilityFilter = s }, label = { Text(s.lowercase().replaceFirstChar { it.uppercase() }) }) } }
             }
             item {
                 Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = AcademicNavy)) {
@@ -331,3 +331,4 @@ private fun StudentBookingCard(b: JSONObject, bankBusy: Boolean, onBank: ()->Uni
 @Composable private fun BookingSkeletonCard() { Card(shape=RoundedCornerShape(18.dp)) { Column(Modifier.fillMaxWidth().padding(15.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) { SkeletonBlock(Modifier.fillMaxWidth(.7f),18.dp); SkeletonBlock(Modifier.fillMaxWidth(.9f),12.dp); SkeletonBlock(Modifier.fillMaxWidth(.5f),12.dp); SkeletonBlock(Modifier.fillMaxWidth(),34.dp) } } }
 @Composable private fun TutorBrandIcon(content: @Composable () -> Unit) { Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(AcademicNavy,MedicalTeal))),contentAlignment=Alignment.Center){content()} }
 @Composable private fun TutorEmptyCard(filtered:Boolean=false) { Card(shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally){Icon(Icons.Default.School,null,tint=MedicalTeal,modifier=Modifier.size(36.dp));Text(if(filtered) "No matching tutors" else "No tutors listed yet",fontWeight=FontWeight.SemiBold);if(filtered)Text("Try changing your search or availability filter.",color=MaterialTheme.colorScheme.onSurfaceVariant)}} }
+}
