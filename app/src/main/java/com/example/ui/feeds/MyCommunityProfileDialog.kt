@@ -105,6 +105,12 @@ fun MyCommunityProfileDialog(client: SupabaseClient, initialBridgeToken: String?
                 }, modifier = Modifier.fillMaxWidth()) { Text(if (verifying) "Verifying…" else "Verify account to edit") }
             } else if (loading) repeat(4) { FeedCommentSkeleton() }
             else if (profileLoaded) {
+                coverUrl?.let { AsyncImage(model = it, contentDescription = "Community cover preview", modifier = Modifier.fillMaxWidth().height(100.dp)) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { avatarPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !uploadingImage, modifier = Modifier.weight(1f)) { Text(if (uploadingImage) "Uploading…" else "Profile photo") }
+                    OutlinedButton(onClick = { coverPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !uploadingImage, modifier = Modifier.weight(1f)) { Text("Cover banner") }
+                }
+                avatarUrl?.let { AsyncImage(model = it, contentDescription = "Community avatar preview", modifier = Modifier.size(72.dp)) }
                 OutlinedTextField(displayName, { displayName = it }, label = { Text("Display name") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(department, { department = it }, label = { Text("Department / track") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(level, { level = it }, label = { Text("Academic level") }, modifier = Modifier.fillMaxWidth())
