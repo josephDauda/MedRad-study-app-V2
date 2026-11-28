@@ -119,6 +119,8 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
     var commentTarget by remember { mutableStateOf<FeedPost?>(null) }
     var commentList by remember { mutableStateOf(listOf<JSONObject>()) }
     var commentLoading by remember { mutableStateOf(false) }
+    var commentHasMore by remember { mutableStateOf(false) }
+    var commentNextOffset by remember { mutableIntStateOf(0) }
     var commentDraft by remember { mutableStateOf("") }
     var replyToCommentId by remember { mutableStateOf<String?>(null) }
     var editingCommentId by remember { mutableStateOf<String?>(null) }
@@ -392,6 +394,21 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
                 OutlinedTextField(commentDraft, { commentDraft = it }, label = { Text(if (replyToCommentId == null) "Comment" else "Reply") }, modifier = Modifier.fillMaxWidth())
                 if (commentLoading) repeat(3) { FeedCommentSkeleton() }
                 else if (commentList.isEmpty()) Text("No comments yet. Start the discussion.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                if (!commentLoading && commentHasMore) TextButton(onClick = {
+                    val p = commentTarget ?: return@TextButton
+                    commentLoading = true
+                    scope.launch { try {
+                        val res = client.medicalFeedsRequest("list_feed_comments", JSONObject().put("postId", p.id).put("limit", 20).put("offset", commentNextOffset), bridgeToken)
+                        val json = JSONObject(res.getOrElse { throw it })
+                        if (!json.optBoolean("ok")) throw IllegalStateException(json.optString("error", "Unable to load more comments"))
+                        val data = json.optJSONObject("data") ?: JSONObject()
+                        val arr = data.optJSONArray("comments") ?: JSONArray()
+                        val extra = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+                        commentList = (commentList + extra).distinctBy { it.optString("id") }
+                        commentHasMore = data.optBoolean("hasMore", false)
+                        commentNextOffset = data.optInt("nextOffset", commentNextOffset + extra.size)
+                    } catch (e: Exception) { message = e.message } finally { commentLoading = false } }
+                }) { Text("Load more comments") }
                 else commentList.filter { it.optString("parentCommentId", it.optString("parent_comment_id")).isBlank() }.forEach { c ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (editingCommentId == c.optString("id")) {
@@ -499,8 +516,11 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
                                     try {
                                         val res = client.medicalFeedsRequest("list_feed_comments", JSONObject().put("postId", post.id).put("limit", 20).put("offset", 0), bridgeToken)
                                         val j = JSONObject(res.getOrElse { throw it })
-                                        val arr = j.optJSONObject("data")?.optJSONArray("comments") ?: JSONArray()
+                                        val data = j.optJSONObject("data") ?: JSONObject()
+                                        val arr = data.optJSONArray("comments") ?: JSONArray()
                                         commentList = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+                                        commentHasMore = data.optBoolean("hasMore", false)
+                                        commentNextOffset = data.optInt("nextOffset", commentList.size)
                                     } catch (e: Exception) { message = e.message ?: "Unable to load comments" }
                                     finally { commentLoading = false }
                                 }
