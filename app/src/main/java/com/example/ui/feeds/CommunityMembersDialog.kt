@@ -22,6 +22,8 @@ fun CommunityMembersDialog(client: SupabaseClient, bridgeToken: String?, onDismi
     var selected by remember { mutableStateOf<JSONObject?>(null) }
     var profile by remember { mutableStateOf<JSONObject?>(null) }
     var profileLoading by remember { mutableStateOf(false) }
+    var memberPosts by remember { mutableStateOf(listOf<JSONObject>()) }
+    var postsLoading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     suspend fun loadMembers(search: String) {
@@ -43,8 +45,14 @@ fun CommunityMembersDialog(client: SupabaseClient, bridgeToken: String?, onDismi
             val json = JSONObject(result.getOrElse { throw it })
             if (!json.optBoolean("ok")) throw IllegalStateException(json.optString("error", "Unable to open scholar profile"))
             profile = json.optJSONObject("data")?.optJSONObject("member")
+            postsLoading = true
+            val postResult = client.medicalFeedsRequest("list_feed_posts", JSONObject().put("authorProfileId", id).put("sortBy", "latest").put("limit", 5).put("offset", 0), bridgeToken)
+            val postJson = JSONObject(postResult.getOrElse { throw it })
+            val postArr = postJson.optJSONObject("data")?.optJSONArray("posts") ?: JSONArray()
+            memberPosts = (0 until postArr.length()).mapNotNull { postArr.optJSONObject(it) }
+            postsLoading = false
         } catch (e: Exception) { error = e.message ?: "Unable to load profile" }
-        finally { profileLoading = false }
+        finally { profileLoading = false; postsLoading = false }
     }
     LaunchedEffect(query) { kotlinx.coroutines.delay(350); loadMembers(query) }
 
@@ -82,6 +90,16 @@ fun CommunityMembersDialog(client: SupabaseClient, bridgeToken: String?, onDismi
                         p.optString("academicInterests", p.optString("academic_interests")).takeIf { it.isNotBlank() }?.let { Text("Interests: $it") }
                         Text("${p.optInt("followerCount", p.optInt("follower_count"))} followers • ${p.optInt("followingCount", p.optInt("following_count"))} following • ${p.optInt("postCount", p.optInt("post_count"))} posts")
                         if (!p.optBoolean("isSelf")) TextButton(onClick = { onFollow(p.optString("id")) }) { Text(if (p.optBoolean("viewerFollows", p.optBoolean("viewer_follows"))) "Following" else "Follow scholar") }
+                        Text("Recent community posts", style = MaterialTheme.typography.titleMedium)
+                        if (postsLoading) repeat(2) { FeedCommentSkeleton() }
+                        if (!postsLoading && memberPosts.isEmpty()) Text("No posts shared yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        memberPosts.forEach { post ->
+                            Card { Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(post.optString("title"), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                                Text(post.optString("content").take(350), style = MaterialTheme.typography.bodySmall)
+                                Text(post.optString("createdAt", post.optString("created_at")).take(16).replace("T", " "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            } }
+                        }
                     }
                 }
             }
