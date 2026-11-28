@@ -117,7 +117,17 @@ fun MedicsAIScreen(client: SupabaseClient) {
                     }
                 }
             }
-            if (busy) item { Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp); Text("  Medics AI is thinking…", color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+            if (busy) item {
+                Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .45f))) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Text("Medics AI is preparing your answer…", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        com.example.ui.components.SkeletonBlock(Modifier.fillMaxWidth(.88f), 14.dp)
+                        com.example.ui.components.SkeletonBlock(Modifier.fillMaxWidth(), 14.dp)
+                        com.example.ui.components.SkeletonBlock(Modifier.fillMaxWidth(.72f), 14.dp)
+                        com.example.ui.components.SkeletonBlock(Modifier.fillMaxWidth(.48f), 14.dp)
+                    }
+                }
+            }
             if (error != null) item {
                 Column {
                     Text(error!!, color = MaterialTheme.colorScheme.error)
