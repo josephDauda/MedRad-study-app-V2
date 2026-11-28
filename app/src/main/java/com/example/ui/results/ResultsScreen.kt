@@ -68,6 +68,7 @@ import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.WarningAmber
 import com.example.ui.viewmodel.ResultsViewModel
 import org.json.JSONObject
+import com.example.ui.components.ResultsPageSkeleton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -112,8 +113,8 @@ fun ResultsScreen(
     }
   ) { innerPadding ->
     if (attempt == null) {
-      Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+      Box(modifier = Modifier.fillMaxSize().padding(innerPadding).padding(16.dp)) {
+        ResultsPageSkeleton()
       }
     } else {
       val att = attempt!!
