@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.data.supabase.SupabaseClient
+import com.example.ui.components.SkeletonBlock
 import com.example.ui.theme.AcademicNavy
 import com.example.ui.theme.MedicalTeal
 import com.example.ui.theme.WarningAmber
