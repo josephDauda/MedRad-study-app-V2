@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material.icons.filled.Newspaper
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -92,6 +93,7 @@ import com.example.ui.theme.ReviewPurpleLight
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.SuccessGreenLight
 import com.example.ui.theme.WarningAmber
+import com.example.ui.theme.MedicalTeal
 import com.example.ui.viewmodel.CbtViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
