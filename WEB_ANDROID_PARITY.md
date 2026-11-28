@@ -37,3 +37,9 @@ A feature is complete only when real authenticated/backend behavior, loading/emp
 
 ## Sync protocol
 For each web main commit: inspect changed files and feature impact, update this ledger, port affected UI and behavior to native Android, test and build, fix failures, and push the feature branch.
+
+## Update — 2026-11-28 integration batch
+- Integrated advanced Medical Feeds from `feature/android-medical-feeds-upgrade` via PR #2 into parity branch (commit `e3994571`).
+- Added authenticated feed API bridge, composer and attachment upload, feed pagination, follow controls, edit/delete/report actions, attachment previews, and animated skeletons.
+- The source branch had a passing Android build (`46123001494`); integrated build verification is running (`46180734314`).
+- Production `main` remains untouched. Integration is limited to the parity branch.
