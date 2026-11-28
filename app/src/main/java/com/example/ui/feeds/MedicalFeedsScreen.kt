@@ -380,24 +380,33 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
                 busy = true
                 scope.launch {
                     try {
-                        if (attachments.isNotEmpty() && (bridgeToken.isNullOrBlank() || bridgeExpiry <= System.currentTimeMillis() + 15000)) {
+                        if (bridgeToken.isNullOrBlank() || bridgeExpiry <= System.currentTimeMillis() + 15000) {
                             verifyDialog = true
-                            publishError = "Verify your community account, then publish again to upload the attachment."
+                            publishError = "Verify your community account first. Your draft will remain here; press Publish again after verification."
                             return@launch
                         }
                         val hashtagList = tags.split(Regex("[,\\s]+")).map { it.trim().removePrefix("#") }.filter { it.isNotBlank() }.distinct().take(10)
                         val body = JSONObject().put("categorySlug", postCategory).put("postType", when { attachments.any { it.kind == "video" } -> "VIDEO"; attachments.any { it.kind == "image" } -> "IMAGE"; attachments.any { it.kind == "document" } || resource.isNotBlank() -> "RESOURCE"; else -> kind }).put("visibility", "PUBLIC")
                             .put("title", title.trim()).put("content", content.trim())
                             .put("visibility", visibility).put("resourceUrl", resource.trim().takeIf { it.startsWith("https://") }).put("hashtags", JSONArray(hashtagList))
-                        if (attachments.isNotEmpty()) {
-                            publishError = "Uploading ${attachments.size} attachment(s)…"
-                            val mediaItems = JSONArray()
-                            attachments.forEach { selected ->
-                                mediaItems.put(uploadComposerAttachment(client, context, bridgeToken, selected.uri, selected.kind))
+                        val uploadedMedia = JSONArray()
+                        try {
+                            if (attachments.isNotEmpty()) {
+                                publishError = "Uploading ${attachments.size} attachment(s)…"
+                                attachments.forEach { selected ->
+                                    uploadedMedia.put(uploadComposerAttachment(client, context, bridgeToken, selected.uri, selected.kind))
+                                }
+                                body.put("media", uploadedMedia)
                             }
-                            body.put("media", mediaItems)
+                            invokeAction("create_feed_post", body)
+                            draftPrefs.edit().remove(draftKey).apply(); composer = false
+                        } catch (publishException: Exception) {
+                            for (idx in 0 until uploadedMedia.length()) {
+                                val item = uploadedMedia.optJSONObject(idx) ?: continue
+                                runCatching { client.medicalFeedsRequest("cleanup_orphaned_feed_media", JSONObject().put("cloudinaryPublicId", item.optString("cloudinaryPublicId")).put("mediaType", item.optString("mediaType")), bridgeToken) }
+                            }
+                            throw publishException
                         }
-                        invokeAction("create_feed_post", body); draftPrefs.edit().remove(draftKey).apply(); composer = false
                     } catch (e: Exception) { publishError = e.message ?: "Publishing failed" }
                     finally { busy = false }
                 }
