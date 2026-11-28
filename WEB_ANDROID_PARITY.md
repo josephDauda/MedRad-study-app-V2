@@ -69,3 +69,16 @@ For each web main commit: inspect changed files and feature impact, update this 
 - Build verification: PR workflow `46182320910` is queued for this branch update; do not mark verified until it completes.
 - Remaining parity work: profile editing/avatar/cover support, proper media viewer, category/post feature controls for admins, suggested scholars UX, more robust notification/error states, and test the entire feed on device.
 - No Supabase schema changes or production merges.
+
+
+## Update — Medical Feeds parity expansion (2026-11-28)
+- Expanded composer to up to four selected image/video/PDF attachments and cleaned uploaded orphan media on failed publishing.
+- Session verification now happens before publishing and keeps the draft open instead of discarding text.
+- Added post hashtags rendering/editing, public-vs-department visibility, image full-size preview, author avatars and direct profile navigation.
+- Community directory now includes department/academic-level filters and pagination; profile previews include recent posts, follower/following lists and follow refresh.
+- Added current user's community profile editing and avatar/cover uploads (kept public contact information out of the Android editor).
+- Added community activity notification list with mark-read and post-focused navigation.
+- Admin controls now include featured pinning, feed reports resolution (review/dismiss/remove/suspend/unsuspend) and category create/edit/activate/WhatsApp-link management.
+- Remaining: test uploads and all actions against live backend, verify notification badge/realtime, native full video playback/media handling, profile completion, and any server-required payload/schema details.
+- CI: Android workflow runs 46182320910 and 46182584453 have been observed; the first remains building and the second queued. Neither is yet a verified pass for the latest branch head.
+- No production main merge or Supabase schema changes.
