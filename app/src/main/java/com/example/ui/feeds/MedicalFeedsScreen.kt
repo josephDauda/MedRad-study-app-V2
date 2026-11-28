@@ -296,7 +296,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
         var resource by remember { mutableStateOf(restoredDraft.optString("resource")) }
         var tags by remember { mutableStateOf(restoredDraft.optString("tags")) }
         var postCategory by remember { mutableStateOf(restoredDraft.optString("category", categories.firstOrNull()?.slug ?: "general")) }
-        var kind by remember { mutableStateOf("TEXT") }
+        var kind by remember { mutableStateOf(restoredDraft.optString("kind", "TEXT")) }
         var busy by remember { mutableStateOf(false) }
         var publishError by remember { mutableStateOf<String?>(null) }
         var attachmentUri by remember { mutableStateOf<Uri?>(null) }
