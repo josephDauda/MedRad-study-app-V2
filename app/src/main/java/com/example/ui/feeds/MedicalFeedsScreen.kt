@@ -300,7 +300,9 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
             confirmButton = { Button(enabled = !saving && editContent.isNotBlank(), onClick = {
                 saving = true
                 scope.launch { try {
-                    invokeAction("update_feed_post", JSONObject().put("postId", target.id).put("title", editTitle.trim()).put("content", editContent.trim()).put("resourceUrl", editResource.trim().takeIf { it.startsWith("https://") }).put("hashtags", JSONArray(editTags.split(Regex("[,\\s]+")).map { it.trim().removePrefix("#").filter { ch -> ch.isLetterOrDigit() || ch == '_' } }.filter { it.isNotBlank() }.distinct().take(12)))
+                    val editHashtags = editTags.split(Regex("[,\\s]+")).map { it.trim().removePrefix("#").filter { ch -> ch.isLetterOrDigit() || ch == '_' } }.filter { it.isNotBlank() }.distinct().take(12)
+                    val editHashtagArray = JSONArray(editHashtags)
+                    invokeAction("update_feed_post", JSONObject().put("postId", target.id).put("title", editTitle.trim()).put("content", editContent.trim()).put("resourceUrl", editResource.trim().takeIf { it.startsWith("https://") }).put("hashtags", editHashtagArray))
                     editingPost = null
                 } catch (e: Exception) { editError = e.message ?: "Update failed" } finally { saving = false } }
             }) { Text(if (saving) "Saving…" else "Save changes") } },
