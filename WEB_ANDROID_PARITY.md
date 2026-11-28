@@ -28,7 +28,7 @@ Audit date: 2026-11-28
 | Notifications | Existing | Social feed activity and activity read state |
 | Creative Studio | Missing | Templates, editor, customization, export/save |
 | Admin | Existing console | Feed moderation, categories/reports, tutor/booking management and web-only controls |
-| About/Terms/Premium/Sync | Existing | Compare web copy and behavior |
+| About/Terms/Sync | Existing | Compare web copy and behavior; Premium navigation removed and legacy CTA routes to Medical Feeds |
 | Theme/navigation | Existing | UI parity audit |
 | Skeleton/empty/error/success | Uneven | Consistent polished states |
 
@@ -91,3 +91,13 @@ For each web main commit: inspect changed files and feature impact, update this 
 - Tutor Directory loading now shows tutor-card skeletons; Discover Scholars and Medical Feeds already had skeletons retained.
 - Remaining loading indicators are action-specific (sync, payment, AI response, authentication) and are not page-start loading states. Additional screens should adopt explicit repository loading state before showing long skeletons.
 - Build validation is pending: latest branch SHA 3aa219391404766b797eae1ebe746af9c6eb04d1; workflow run 46183976165 is queued.
+
+
+## Update — Medical Feeds UI audit and Premium replacement (2026-11-28)
+- Compared Android Medical Feeds screen structure against web `MedicalFeedsPage.tsx` and `MainLayout.tsx`: native single-column feed, sort/discipline/type/category chips, search, composer, author/profile entry, activity, member directory, post cards, media, comments, follow/save/reaction, and admin controls are present.
+- Fixed Android feed compile errors found in CI: missing theme import in category dialog, undefined profile refresh callback, and missing composer visibility state. Visibility is now draft-persisted and included in the create-post payload.
+- Polished the feed header for small-screen layouts by moving secondary actions into a horizontally scrollable action row.
+- Removed the Premium item from the Android navigation drawer/rail. Legacy upgrade/locked-material actions now navigate to Medical Feeds rather than a Premium purchase screen; legacy route references are redirected.
+- Web's old `/subscription` path also redirects to feeds; its primary nav lists Medical Feeds and no Premium entry.
+- **Not yet verified:** final Android compilation, live backend CRUD/media uploads, and device visual inspection. Native video playback currently hands off externally; web-specific sidebar/suggested-member layout is not reproduced on the native single-column screen. Poll creation is not present on either composer; the type filter can still filter existing poll posts.
+- Production `main` remains untouched.
