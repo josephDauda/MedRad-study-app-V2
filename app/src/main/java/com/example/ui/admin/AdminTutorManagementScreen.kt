@@ -1,5 +1,6 @@
 package com.example.ui.admin
 
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +30,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -120,8 +122,10 @@ fun AdminTutorManagementScreen(adminViewModel: AdminViewModel, currentUser: User
         }
         if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("ALL", "PENDING", "CONFIRMED", "COMPLETED", "CANCELLED").forEach { status ->
-                FilterChip(selected = bookingFilter == status, onClick = { bookingFilter = status }, label = { Text(status) })
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(listOf("ALL", "REQUESTED", "CONFIRMED", "COMPLETED", "CANCELLED")) { status ->
+                    FilterChip(selected = bookingFilter == status, onClick = { bookingFilter = status }, label = { Text(status) })
+                }
             }
         }
         if (loading) {
@@ -179,7 +183,7 @@ fun AdminTutorManagementScreen(adminViewModel: AdminViewModel, currentUser: User
     }
     cancelBooking?.let { booking ->
         AlertDialog(onDismissRequest = { cancelBooking = null }, title = { Text("Cancel booking") },
-            text = { Column { OutlinedTextField(cancelReason, { cancelReason = it }, label = { Text("Reason") }); Text("Mark refund processed only after confirming it separately.", style = MaterialTheme.typography.bodySmall) } },
+            text = { Column { OutlinedTextField(cancelReason, { cancelReason = it }, label = { Text("Reason") }); Text("Mark refund processed only after verifying the payment/refund.", style = MaterialTheme.typography.bodySmall); Row(verticalAlignment = Alignment.CenterVertically) { Text("Refund processed"); Switch(checked = markRefunded, onCheckedChange = { markRefunded = it }) } } },
             confirmButton = { TextButton(onClick = { act("admin_cancel_booking", JSONObject().put("bookingId", booking.optString("id")).put("cancellationReason", cancelReason).put("markRefunded", markRefunded), "Booking cancelled."); cancelBooking = null; cancelReason = ""; markRefunded = false }) { Text("Confirm cancellation") } },
             dismissButton = { TextButton(onClick = { cancelBooking = null }) { Text("Dismiss") } })
     }
