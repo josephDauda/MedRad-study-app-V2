@@ -306,6 +306,7 @@ private fun BookingRequestDialog(t: Tutor, busy: Boolean, onDismiss: () -> Unit,
 }
 @Composable
 private fun StudentBookingCard(b: JSONObject, bankBusy: Boolean, onBank: ()->Unit, onReceipt: ()->Unit, onCancel: ()->Unit) {
+    val uriHandler = LocalUriHandler.current
     val status=b.optString("booking_status","AWAITING_PAYMENT"); val payment=b.optString("payment_status","UNPAID")
     val canCancel=status !in listOf("COMPLETED","CANCELLED"); val awaitingPayment=status=="AWAITING_PAYMENT"
     Card(shape=RoundedCornerShape(18.dp),border=androidx.compose.foundation.BorderStroke(1.dp,MaterialTheme.colorScheme.outlineVariant.copy(alpha=.5f))) {
