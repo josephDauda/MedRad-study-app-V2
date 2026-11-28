@@ -82,3 +82,12 @@ For each web main commit: inspect changed files and feature impact, update this 
 - Remaining: test uploads and all actions against live backend, verify notification badge/realtime, native full video playback/media handling, profile completion, and any server-required payload/schema details.
 - CI: Android workflow runs 46182320910 and 46182584453 have been observed; the first remains building and the second queued. Neither is yet a verified pass for the latest branch head.
 - No production main merge or Supabase schema changes.
+
+
+## Update — App-wide skeleton loading (2026-11-28)
+- Added shared shimmer skeleton primitives and page-layout skeletons (dashboard, course library, materials, notifications, progress, results, premium subscription).
+- Initial empty states now show skeletons on Dashboard, Courses, Study Materials, Notifications, and Progress for a brief startup window; cached content skips the skeleton. The timer is a temporary first-load heuristic because these Room-backed screens do not expose an explicit loading state yet.
+- Results loading now uses a result-shaped skeleton instead of a centered spinner.
+- Tutor Directory loading now shows tutor-card skeletons; Discover Scholars and Medical Feeds already had skeletons retained.
+- Remaining loading indicators are action-specific (sync, payment, AI response, authentication) and are not page-start loading states. Additional screens should adopt explicit repository loading state before showing long skeletons.
+- Build validation is pending: latest branch SHA 3aa219391404766b797eae1ebe746af9c6eb04d1; workflow run 46183976165 is queued.
