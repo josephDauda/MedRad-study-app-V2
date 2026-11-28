@@ -510,17 +510,26 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BrandIcon { Icon(Icons.Default.Newspaper, null, tint = androidx.compose.ui.graphics.Color.White) }
-                Column(Modifier.weight(1f).padding(start = 12.dp)) { Text("MEDICAL COMMUNITY", color = MedicalTeal, fontSize = 10.sp, letterSpacing = 1.1.sp, fontWeight = FontWeight.Bold); Text("Medical Feeds", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
-                IconButton(onClick = { if (bridgeToken.isNullOrBlank() || bridgeExpiry <= System.currentTimeMillis() + 15000) verifyDialog = true else activityDialog = true }) { BadgedBox(badge = { if (feedUnreadCount > 0) Badge { Text(if (feedUnreadCount > 99) "99+" else feedUnreadCount.toString()) } }) { Icon(Icons.Default.Notifications, "Community activity", tint = MedicalTeal) } }
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text("MEDICAL COMMUNITY", color = MedicalTeal, fontSize = 10.sp, letterSpacing = 1.1.sp, fontWeight = FontWeight.Bold)
+                    Text("Medical Feeds", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                }
+                IconButton(onClick = { if (bridgeToken.isNullOrBlank() || bridgeExpiry <= System.currentTimeMillis() + 15000) verifyDialog = true else activityDialog = true }) {
+                    BadgedBox(badge = { if (feedUnreadCount > 0) Badge { Text(if (feedUnreadCount > 99) "99+" else feedUnreadCount.toString()) } }) {
+                        Icon(Icons.Default.Notifications, "Community activity", tint = MedicalTeal)
+                    }
+                }
+                IconButton(onClick = { scope.launch { refresh() } }, enabled = !loading) { Icon(Icons.Default.Refresh, "Refresh", tint = MedicalTeal) }
+            }
+            Text("Share knowledge, discover resources and connect with scholars.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = { myProfileDialog = true }) { Text("My Profile", color = MedicalTeal) }
+                TextButton(onClick = { membersDialog = true }) { Text("Scholars", color = MedicalTeal) }
                 if (isFeedAdmin) {
                     TextButton(onClick = { if (bridgeToken.isNullOrBlank() || bridgeExpiry <= System.currentTimeMillis() + 15000) verifyDialog = true else moderationDialog = true }) { Text("Moderation", color = MedicalTeal) }
                     TextButton(onClick = { if (bridgeToken.isNullOrBlank() || bridgeExpiry <= System.currentTimeMillis() + 15000) verifyDialog = true else categoryAdminDialog = true }) { Text("Categories", color = MedicalTeal) }
                 }
-                TextButton(onClick = { membersDialog = true }) { Text("Scholars", color = MedicalTeal) }
-                IconButton(onClick = { scope.launch { refresh() } }, enabled = !loading) { Icon(Icons.Default.Refresh, "Refresh", tint = MedicalTeal) }
             }
-            Text("Share knowledge, discover resources and connect with scholars.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         item {
             OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Search posts or scholars…") }, leadingIcon = { Icon(Icons.Default.Search, null) }, shape = RoundedCornerShape(15.dp))
