@@ -47,7 +47,6 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
@@ -110,7 +109,6 @@ import com.example.ui.progress.ProgressScreen
 import com.example.ui.notifications.NotificationsScreen
 import androidx.compose.material.icons.filled.Notifications
 import com.example.ui.results.ResultsScreen
-import com.example.ui.subscription.SubscriptionScreen
 import com.example.ui.theme.BorderSubtle
 import com.example.ui.theme.MedicalTeal
 import com.example.ui.theme.ProfessionalBlue
@@ -120,7 +118,6 @@ import com.example.ui.viewmodel.AuthViewModel
 import com.example.ui.viewmodel.CbtViewModel
 import com.example.ui.viewmodel.DashboardViewModel
 import com.example.ui.viewmodel.ResultsViewModel
-import com.example.ui.viewmodel.SubscriptionViewModel
 import com.example.ui.scholars.DiscoverScholarsScreen
 import com.example.ui.feeds.MedicalFeedsScreen
 import com.example.ui.tutors.TutorDirectoryScreen
@@ -135,7 +132,6 @@ enum class ScreenRoute {
   COURSES,
   MATERIALS,
   PROGRESS,
-  SUBSCRIPTION,
   ADMIN,
   CBT_SESSION,
   RESULTS,
@@ -164,7 +160,6 @@ fun MedradNavHost(
   }
   val cbtViewModel = remember { CbtViewModel(container.cbtRepository, container.academicRepository, container.cloudSyncManager) }
   val resultsViewModel = remember { ResultsViewModel(container.cbtRepository, container.academicRepository) }
-  val subscriptionViewModel = remember { SubscriptionViewModel(container.subscriptionRepository, container.authRepository) }
   val adminViewModel = remember { AdminViewModel(container.adminRepository, container.academicRepository, container.cloudSyncManager) }
 
   val currentUser by authViewModel.currentUser.collectAsState()
@@ -347,7 +342,7 @@ fun MedradNavHost(
               navigateTo(ScreenRoute.RESULTS)
             },
             onNavigateBack = { popBackStack() },
-            onNavigateToSubscription = { navigateTo(ScreenRoute.SUBSCRIPTION) }
+            onNavigateToSubscription = { navigateTo(ScreenRoute.FEEDS) }
           )
         }
       }
@@ -462,11 +457,6 @@ fun MedradNavHost(
                   onNavigateToAbout = { navigateTo(ScreenRoute.ABOUT) },
                   onNavigateToAdmin = { navigateTo(ScreenRoute.ADMIN) }
                 )
-                ScreenRoute.SUBSCRIPTION -> SubscriptionScreen(
-                  user = user,
-                  subscriptionViewModel = subscriptionViewModel,
-                  onNavigateBack = { popBackStack() }
-                )
                 ScreenRoute.SCHOLARS -> DiscoverScholarsScreen(container.cloudSyncManager.supabaseClient)
                 ScreenRoute.FEEDS -> MedicalFeedsScreen(container.cloudSyncManager.supabaseClient)
                 ScreenRoute.TUTORS -> TutorDirectoryScreen(container.cloudSyncManager.supabaseClient)
@@ -520,7 +510,6 @@ fun MainAuthenticatedScaffold(
     add(Triple(ScreenRoute.AI, Icons.Default.WorkspacePremium, "Medics AI"))
     add(Triple(ScreenRoute.MATERIALS, Icons.Default.MenuBook, "Study Materials"))
     add(Triple(ScreenRoute.PROGRESS, Icons.Default.Person, "Profile"))
-    add(Triple(ScreenRoute.SUBSCRIPTION, Icons.Default.WorkspacePremium, "Premium"))
     add(Triple(ScreenRoute.NOTIFICATIONS, Icons.Default.Notifications, "Notifications"))
     if (user.role == "ADMIN") add(Triple(ScreenRoute.ADMIN, Icons.Default.AdminPanelSettings, "Admin Portal"))
     add(Triple(ScreenRoute.ABOUT, Icons.Outlined.Info, "About MedRad"))
