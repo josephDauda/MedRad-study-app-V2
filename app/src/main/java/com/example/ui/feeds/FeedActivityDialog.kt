@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import com.example.data.supabase.SupabaseClient
+import com.example.ui.theme.MedicalTeal
 
 @Composable
 fun FeedActivityDialog(client: SupabaseClient, bridgeToken: String?, onDismiss: () -> Unit, onOpenPost: (String) -> Unit, onUnreadCount: (Int) -> Unit) {
