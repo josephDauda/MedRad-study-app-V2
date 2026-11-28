@@ -116,3 +116,12 @@ For each web main commit: inspect changed files and feature impact, update this 
 - Added native Tutor Booking Edge Function client using the existing Supabase JWT and existing token-refresh retry. No backend/schema change; uses existing `tutor-api` actions and existing public directory view.
 - **Still to synchronize:** tutor-side workspace/profile and bank setup, tutor booking confirmation/completion, admin tutor management, and device/backend verification.
 - **Current build:** Android workflow is running for recent commits; no passing current-head build reported yet.
+
+
+## Latest verification — 2026-11-28
+- Latest PR-head commit: `e75f597d69c44c2a95d9c9196db930103815bfb`.
+- Android Build Verification run `46188093458` completed successfully: Android build, unit-test step, debug APK generation, and artifact upload all succeeded.
+- Tutor Booking now includes both student booking/payment/receipt/cancellation flows and tutor workspace/profile/private bank setup, tutor booking list, payment acknowledgement/confirmation, session completion, and cancellation.
+- Remaining tutor work: native Admin tutor management (assignment/activation/suspension/removal and booking oversight) and authenticated live-backend/device QA. The successful CI build does not verify real Supabase action behavior or UI on-device.
+- Medics AI is already present in Android (Tutor/Quiz/Summarize, authenticated Edge API, generated illustration display, formatted response rendering). The next parity pass should audit against web and improve only verified gaps.
+- Production `main` and Supabase schema/data remain untouched; branch and draft PR only.
