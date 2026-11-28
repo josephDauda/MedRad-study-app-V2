@@ -213,6 +213,7 @@ fun TutorDirectoryScreen(client: SupabaseClient) {
             TabRow(selectedTabIndex = activeTab) {
                 Tab(selected = activeTab == 0, onClick = { activeTab = 0 }, text = { Text("Find a Tutor") }, icon = { Icon(Icons.Default.School, null) })
                 Tab(selected = activeTab == 1, onClick = { activeTab = 1; scope.launch { loadBookings() } }, text = { Text("My Bookings") }, icon = { Icon(Icons.Default.CalendarToday, null) })
+                Tab(selected = activeTab == 2, onClick = { activeTab = 2 }, text = { Text("Tutor Workspace") }, icon = { Icon(Icons.Default.AccountBalance, null) })
             }
         }
         if (activeTab == 0) {
@@ -235,7 +236,7 @@ fun TutorDirectoryScreen(client: SupabaseClient) {
             else items(filtered, key = { it.id }) { tutor ->
                 TutorBookingCard(tutor, onDetails = { selectedTutor = tutor }, onBook = { bookTutor = tutor })
             }
-        } else {
+        } else if (activeTab == 1) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) { Text("Your sessions", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold); Spacer(Modifier.weight(1f)); OutlinedButton(onClick = { scope.launch { loadBookings() } }, enabled = !loadingBookings) { Icon(Icons.Default.Refresh, null, modifier = Modifier.size(16.dp)); Text("Refresh") } }
             }
@@ -243,6 +244,8 @@ fun TutorDirectoryScreen(client: SupabaseClient) {
             if (loadingBookings) items(3) { BookingSkeletonCard() }
             else if (bookings.isEmpty()) item { Card { Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Default.CalendarToday, null, tint = MedicalTeal, modifier = Modifier.size(34.dp)); Text("No Tutor Bookings Yet", fontWeight = FontWeight.Bold); Text("Browse tutors and request a session.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Button(onClick = { activeTab = 0 }, modifier = Modifier.padding(top = 8.dp)) { Text("Browse Tutors") } } } }
             else items(filteredBookings, key = { it.optString("id") }) { b -> StudentBookingCard(b, bankLoadingId == b.optString("id"), onBank = { scope.launch { loadBankDetails(b.optString("id")) } }, onReceipt = { receiptBooking = b }, onCancel = { cancelBooking = b }) }
+        } else {
+            item { TutorWorkspaceScreen(client) }
         }
     }
 
