@@ -59,7 +59,8 @@ fun MedicsAIScreen(client: SupabaseClient) {
     suspend fun send(prompt: String, retryLast: Boolean = false) {
         val clean = prompt.trim()
         if (clean.isEmpty() || busy) return
-        val base = if (retryLast && messages.lastOrNull()?.role == "user" && messages.last().text == clean) messages.dropLast(1) else messages\n        val history = base + AIMessage("user", clean)
+        val base = if (retryLast && messages.lastOrNull()?.role == "user" && messages.last().text == clean) messages.dropLast(1) else messages
+        val history = base + AIMessage("user", clean)
         messages = history
         input = ""; error = null; busy = true
         try {
