@@ -362,9 +362,7 @@ fun DashboardScreen(
   ) {
     PullToRefreshBox(
       isRefreshing = isSyncing,
-      onRefresh = { dashboardViewModel.syncWithCloud(user) {}       }
-},
-      modifier = Modifier.fillMaxSize()
+            onRefresh = { dashboardViewModel.syncWithCloud(user) {} },modifier = Modifier.fillMaxSize()
     ) {
       if (showInitialSkeleton && recentAttempts.isEmpty() && announcements.isEmpty() && activeExams.isEmpty()) {
         DashboardPageSkeleton()
@@ -1108,6 +1106,7 @@ fun DashboardScreen(
 
       Spacer(modifier = Modifier.height(24.dp))
     }
+      }
   }
 }
 }
