@@ -127,7 +127,7 @@ fun NotificationsScreen(
       Surface(
         color = MaterialTheme.colorScheme.background,
         border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-        modifier = Modifier.fillMaxWidth()
+      modifier = Modifier.fillMaxWidth()
       ) {
         Column(
           modifier = Modifier
@@ -143,7 +143,7 @@ fun NotificationsScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
               IconButton(
                 onClick = onNavigateBack,
-                modifier = Modifier.testTag("notifications_back_button")
+      modifier = Modifier.testTag("notifications_back_button")
               ) {
                 Icon(
                   Icons.AutoMirrored.Filled.ArrowBack,
@@ -174,7 +174,7 @@ fun NotificationsScreen(
                       notificationRepository.markAllAsRead(userIdKey, notifications)
                     }
                   },
-                  modifier = Modifier.testTag("notifications_mark_all_read_button")
+      modifier = Modifier.testTag("notifications_mark_all_read_button")
                 ) {
                   Icon(
                     Icons.Default.DoneAll,
@@ -198,7 +198,7 @@ fun NotificationsScreen(
                     }
                   }
                 },
-                modifier = Modifier.testTag("notifications_refresh_button")
+      modifier = Modifier.testTag("notifications_refresh_button")
               ) {
                 if (isRefreshing) {
                   CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -217,7 +217,7 @@ fun NotificationsScreen(
           LazyRow(
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth()
+      modifier = Modifier.fillMaxWidth()
           ) {
             items(filterOptions) { opt ->
               val isSelected = selectedFilter == opt
@@ -249,13 +249,14 @@ fun NotificationsScreen(
   ) { innerPadding ->
     PullToRefreshBox(
       isRefreshing = isRefreshing,
-            onRefresh = {
+      onRefresh = {
         scope.launch {
           isRefreshing = true
           notificationRepository.refreshNotificationsFromCloud(user)
           isRefreshing = false
         }
-      },modifier = Modifier
+      },
+      modifier = Modifier
         .fillMaxSize()
         .padding(innerPadding)
     ) {
@@ -270,13 +271,14 @@ fun NotificationsScreen(
         refreshMessage?.let { msg ->
           Surface(
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-            modifier = Modifier.fillMaxWidth()
+      modifier = Modifier.fillMaxWidth()
           ) {
             Row(
               modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
               verticalAlignment = Alignment.CenterVertically
             ) {
-              Icon(Icons.Default.CheckCircle, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(16.dp))
+              Icon(Icons.Default.CheckCircle, contentDescription = null, tint = SuccessGreen,
+      modifier = Modifier.size(16.dp))
               Spacer(modifier = Modifier.width(8.dp))
               Text(msg, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -303,7 +305,7 @@ fun NotificationsScreen(
                 Icon(
                   Icons.Default.Notifications,
                   contentDescription = null,
-                  modifier = Modifier.size(36.dp),
+      modifier = Modifier.size(36.dp),
                   tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 )
               }
@@ -336,7 +338,8 @@ fun NotificationsScreen(
                 },
                 shape = RoundedCornerShape(10.dp)
               ) {
-                Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
+                Icon(Icons.Default.Sync, contentDescription = null,
+      modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
                 Text("Check for Cloud Updates")
               }
@@ -346,7 +349,7 @@ fun NotificationsScreen(
           LazyColumn(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxSize()
+      modifier = Modifier.fillMaxSize()
           ) {
             items(filteredNotifications, key = { it.id }) { item ->
               NotificationCard(
@@ -449,7 +452,7 @@ fun NotificationCard(
               text = item.priority.uppercase(),
               color = prioColor,
               style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-              modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+      modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
             )
           }
 
@@ -462,7 +465,7 @@ fun NotificationCard(
               text = item.category,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
               style = MaterialTheme.typography.labelSmall,
-              modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+      modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
             )
           }
 
@@ -476,7 +479,7 @@ fun NotificationCard(
                 text = item.target,
                 color = ProfessionalBlue,
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+      modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
               )
             }
           }
@@ -529,13 +532,13 @@ fun NotificationCard(
 
         IconButton(
           onClick = onDismiss,
-          modifier = Modifier.size(28.dp)
+      modifier = Modifier.size(28.dp)
         ) {
           Icon(
             Icons.Default.Close,
             contentDescription = "Dismiss from inbox",
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-            modifier = Modifier.size(16.dp)
+      modifier = Modifier.size(16.dp)
           )
         }
       }
@@ -580,7 +583,7 @@ fun NotificationDetailDialog(
                 text = item.priority.uppercase(),
                 color = prioColor,
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+      modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
               )
             }
 
@@ -592,12 +595,13 @@ fun NotificationDetailDialog(
                 text = item.category,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+      modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
               )
             }
           }
 
-          IconButton(onClick = onDismissDialog, modifier = Modifier.size(28.dp)) {
+          IconButton(onClick = onDismissDialog,
+      modifier = Modifier.size(28.dp)) {
             Icon(Icons.Default.Close, contentDescription = "Close", tint = MaterialTheme.colorScheme.onSurfaceVariant)
           }
         }
@@ -651,7 +655,8 @@ fun NotificationDetailDialog(
           onClick = onRemoveFromInbox,
           colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFEF4444))
         ) {
-          Icon(Icons.Outlined.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
+          Icon(Icons.Outlined.Delete, contentDescription = null,
+      modifier = Modifier.size(16.dp))
           Spacer(modifier = Modifier.width(4.dp))
           Text("Dismiss", style = MaterialTheme.typography.labelMedium)
         }
@@ -663,7 +668,8 @@ fun NotificationDetailDialog(
               colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
               shape = RoundedCornerShape(8.dp)
             ) {
-              Icon(Icons.Default.School, contentDescription = null, modifier = Modifier.size(16.dp))
+              Icon(Icons.Default.School, contentDescription = null,
+      modifier = Modifier.size(16.dp))
               Spacer(modifier = Modifier.width(6.dp))
               Text("Open CBT Mock")
             }
