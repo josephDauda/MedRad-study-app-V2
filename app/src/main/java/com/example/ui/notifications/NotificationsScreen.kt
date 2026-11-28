@@ -85,6 +85,8 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.runtime.LaunchedEffect
+com.example.ui.components.NotificationsPageSkeleton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,6 +96,9 @@ fun NotificationsScreen(
   onNavigateBack: () -> Unit,
   onNavigateToCbt: (() -> Unit)? = null
 ) {
+  var showInitialSkeleton by remember { mutableStateOf(true) }
+  LaunchedEffect(Unit) { kotlinx.coroutines.delay(650); showInitialSkeleton = false }
+
   BackHandler { onNavigateBack() }
 
   val scope = rememberCoroutineScope()
@@ -250,11 +255,15 @@ fun NotificationsScreen(
           notificationRepository.refreshNotificationsFromCloud(user)
           isRefreshing = false
         }
-      },
+            }
+},
       modifier = Modifier
         .fillMaxSize()
         .padding(innerPadding)
     ) {
+      if (showInitialSkeleton && notifications.isEmpty()) {
+        NotificationsPageSkeleton()
+      } else {
       Column(
         modifier = Modifier
           .fillMaxSize()
