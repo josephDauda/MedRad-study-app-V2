@@ -60,6 +60,7 @@ import java.util.Locale
 
 private data class FeedCategory(val slug: String, val name: String, val discipline: String = "General", val whatsappUrl: String? = null)
 private data class FeedMedia(val url: String, val thumbnail: String?, val mediaType: String, val filename: String)
+private data class PendingFeedAttachment(val uri: Uri, val kind: String, val name: String)
 private data class FeedPost(val id: String, val author: String, val authorProfileId: String?, val isMine: Boolean, val followingAuthor: Boolean, val department: String, val level: String, val title: String, val content: String, val category: String, val hashtags: List<String>, val createdAt: String, val reactions: Int, val comments: Int, val media: List<FeedMedia>, val resource: String?, val featured: Boolean, val liked: Boolean, val saved: Boolean)
 
 
@@ -324,17 +325,23 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
         var kind by remember { mutableStateOf(restoredDraft.optString("kind", "TEXT")) }
         var busy by remember { mutableStateOf(false) }
         var publishError by remember { mutableStateOf<String?>(null) }
-        var attachmentUri by remember { mutableStateOf<Uri?>(null) }
-        var attachmentKind by remember { mutableStateOf("") }
-        var attachmentName by remember { mutableStateOf("") }
+        var attachments by remember { mutableStateOf(listOf<PendingFeedAttachment>()) }
         LaunchedEffect(title, content, resource, tags, postCategory, kind) {
             if (!busy) draftPrefs.edit().putString(draftKey, JSONObject().put("title", title).put("content", content).put("resource", resource).put("tags", tags).put("category", postCategory).put("kind", kind).put("visibility", visibility).toString()).apply()
         }
-        val imageVideoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { picked ->
-            if (picked != null) { attachmentUri = picked; attachmentKind = if ((context.contentResolver.getType(picked) ?: "").startsWith("video/")) "video" else "image"; attachmentName = picked.lastPathSegment?.substringAfterLast('/') ?: "Selected media" }
+        val imageVideoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(4)) { picked ->
+            if (picked.isNotEmpty()) {
+                val additions = picked.take((4 - attachments.size).coerceAtLeast(0)).map { selected ->
+                    PendingFeedAttachment(selected, if ((context.contentResolver.getType(selected) ?: "").startsWith("video/")) "video" else "image", selected.lastPathSegment?.substringAfterLast('/') ?: "Selected media")
+                }
+                attachments = (attachments + additions).distinctBy { it.uri }.take(4)
+            }
         }
-        val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { picked ->
-            if (picked != null) { attachmentUri = picked; attachmentKind = "document"; attachmentName = picked.lastPathSegment?.substringAfterLast('/') ?: "PDF document" }
+        val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { picked ->
+            if (picked.isNotEmpty()) {
+                val additions = picked.take((4 - attachments.size).coerceAtLeast(0)).map { selected -> PendingFeedAttachment(selected, "document", selected.lastPathSegment?.substringAfterLast('/') ?: "PDF document") }
+                attachments = (attachments + additions).distinctBy { it.uri }.take(4)
+            }
         }
         AlertDialog(onDismissRequest = { if (!busy) composer = false }, title = { Text("Create post") },
             text = { Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -344,19 +351,20 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
                 OutlinedTextField(resource, { resource = it }, label = { Text("HTTPS resource URL (optional)") }, modifier = Modifier.fillMaxWidth())
                 Text("Attachments", fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { imageVideoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }, enabled = !busy) { Text("Photo / video") }
-                    OutlinedButton(onClick = { pdfPicker.launch(arrayOf("application/pdf")) }, enabled = !busy) { Text("PDF notes") }
+                    OutlinedButton(onClick = { if (attachments.size < 4) imageVideoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }, enabled = !busy && attachments.size < 4) { Text("Photo / video") }
+                    OutlinedButton(onClick = { if (attachments.size < 4) pdfPicker.launch(arrayOf("application/pdf")) }, enabled = !busy && attachments.size < 4) { Text("PDF notes") }
                 }
-                attachmentUri?.let { selected ->
+                attachments.forEachIndexed { attachmentIndex, attachment ->
                     Card(shape = RoundedCornerShape(14.dp), border = androidx.compose.foundation.BorderStroke(1.dp, MedicalTeal.copy(alpha = .35f)), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                         Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (attachmentKind == "image") AsyncImage(model = selected, contentDescription = "Selected image", modifier = Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)))
-                            else Icon(if (attachmentKind == "document") Icons.Default.PictureAsPdf else Icons.Default.PlayArrow, null, tint = MedicalTeal, modifier = Modifier.size(32.dp))
-                            Column(Modifier.weight(1f).padding(horizontal = 8.dp)) { Text(attachmentName, maxLines = 2, style = MaterialTheme.typography.bodySmall); Text(attachmentKind.uppercase(), color = MedicalTeal, style = MaterialTheme.typography.labelSmall) }
-                            IconButton(onClick = { attachmentUri = null; attachmentKind = ""; attachmentName = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Remove attachment") }
+                            if (attachment.kind == "image") AsyncImage(model = attachment.uri, contentDescription = "Selected image", modifier = Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)))
+                            else Icon(if (attachment.kind == "document") Icons.Default.PictureAsPdf else Icons.Default.PlayArrow, null, tint = MedicalTeal, modifier = Modifier.size(32.dp))
+                            Column(Modifier.weight(1f).padding(horizontal = 8.dp)) { Text(attachment.name, maxLines = 2, style = MaterialTheme.typography.bodySmall); Text(attachment.kind.uppercase(), color = MedicalTeal, style = MaterialTheme.typography.labelSmall) }
+                            IconButton(onClick = { attachments = attachments.filterIndexed { idx, _ -> idx != attachmentIndex } }, enabled = !busy) { Icon(Icons.Default.Refresh, "Remove attachment") }
                         }
                     }
                 }
+                Text("${attachments.size}/4 attachments selected", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                 OutlinedTextField(tags, { tags = it }, label = { Text("Hashtags (optional)") }, modifier = Modifier.fillMaxWidth())
                 Text("Visibility", fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("PUBLIC", "DEPARTMENT").forEach { mode -> FilterChip(visibility == mode, { visibility = mode }, label = { Text(if (mode == "PUBLIC") "Public" else "Department") }) } }
@@ -364,7 +372,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) { categories.forEach { c -> FilterChip(postCategory == c.slug, { postCategory = c.slug }, label = { Text(c.name) }) } }
                 if (busy) {
                     LinearProgressIndicator(Modifier.fillMaxWidth(), color = MedicalTeal)
-                    Text(if (attachmentUri != null) "Uploading attachment and publishing…" else "Publishing…", style = MaterialTheme.typography.labelMedium, color = MedicalTeal)
+                    Text(if (attachments.isNotEmpty()) "Uploading attachments and publishing…" else "Publishing…", style = MaterialTheme.typography.labelMedium, color = MedicalTeal)
                 }
                 publishError?.let { Text(it, color = if (it.startsWith("Uploading")) MedicalTeal else MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             } },
@@ -372,19 +380,22 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
                 busy = true
                 scope.launch {
                     try {
-                        if (attachmentUri != null && (bridgeToken.isNullOrBlank() || bridgeExpiry <= System.currentTimeMillis() + 15000)) {
+                        if (attachments.isNotEmpty() && (bridgeToken.isNullOrBlank() || bridgeExpiry <= System.currentTimeMillis() + 15000)) {
                             verifyDialog = true
                             publishError = "Verify your community account, then publish again to upload the attachment."
                             return@launch
                         }
                         val hashtagList = tags.split(Regex("[,\\s]+")).map { it.trim().removePrefix("#") }.filter { it.isNotBlank() }.distinct().take(10)
-                        val body = JSONObject().put("categorySlug", postCategory).put("postType", when (attachmentKind) { "image" -> "IMAGE"; "video" -> "VIDEO"; "document" -> "RESOURCE"; else -> kind }).put("visibility", "PUBLIC")
+                        val body = JSONObject().put("categorySlug", postCategory).put("postType", when { attachments.any { it.kind == "video" } -> "VIDEO"; attachments.any { it.kind == "image" } -> "IMAGE"; attachments.any { it.kind == "document" } || resource.isNotBlank() -> "RESOURCE"; else -> kind }).put("visibility", "PUBLIC")
                             .put("title", title.trim()).put("content", content.trim())
                             .put("visibility", visibility).put("resourceUrl", resource.trim().takeIf { it.startsWith("https://") }).put("hashtags", JSONArray(hashtagList))
-                        if (attachmentUri != null) {
-                            publishError = "Uploading attachment…"
-                            val mediaItem = uploadComposerAttachment(client, context, bridgeToken, attachmentUri!!, attachmentKind)
-                            body.put("media", JSONArray().put(mediaItem))
+                        if (attachments.isNotEmpty()) {
+                            publishError = "Uploading ${attachments.size} attachment(s)…"
+                            val mediaItems = JSONArray()
+                            attachments.forEach { selected ->
+                                mediaItems.put(uploadComposerAttachment(client, context, bridgeToken, selected.uri, selected.kind))
+                            }
+                            body.put("media", mediaItems)
                         }
                         invokeAction("create_feed_post", body); draftPrefs.edit().remove(draftKey).apply(); composer = false
                     } catch (e: Exception) { publishError = e.message ?: "Publishing failed" }
