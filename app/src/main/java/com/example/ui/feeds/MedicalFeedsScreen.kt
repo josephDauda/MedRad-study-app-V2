@@ -248,7 +248,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
                     val json = JSONObject(res.getOrElse { throw it })
                     if (json.optBoolean("ok")) {
                         val arr = json.optJSONArray("data") ?: JSONArray()
-                        feedUnreadCount = (0 until arr.length()).count { idx -> !arr.optJSONObject(idx)?.optBoolean("isRead", arr.optJSONObject(idx)?.optBoolean("is_read") ?: false).orFalse() }
+                        feedUnreadCount = (0 until arr.length()).count { idx -> arr.optJSONObject(idx)?.let { !it.optBoolean("isRead", it.optBoolean("is_read")) } ?: false }
                     }
                 }
                 val remaining = bridgeExpiry - System.currentTimeMillis()
