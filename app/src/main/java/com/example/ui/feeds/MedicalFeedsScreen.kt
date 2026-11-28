@@ -116,6 +116,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
     var myProfileDialog by remember { mutableStateOf(false) }
     var activityDialog by remember { mutableStateOf(false) }
     var moderationDialog by remember { mutableStateOf(false) }
+    var feedUnreadCount by remember { mutableIntStateOf(0) }
     var categoryAdminDialog by remember { mutableStateOf(false) }
     var focusedPostId by remember { mutableStateOf("") }
     var imagePreviewUrl by remember { mutableStateOf<String?>(null) }
@@ -242,7 +243,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
     }
     if (membersDialog) CommunityMembersDialog(client, bridgeToken, initialProfileId = selectedCommunityProfileId, onDismiss = { membersDialog = false; selectedCommunityProfileId = null }, onFollow = { profileId -> invokeAction("toggle_follow_author", JSONObject().put("targetProfileId", profileId)) })
     if (myProfileDialog) MyCommunityProfileDialog(client, bridgeToken, onDismiss = { myProfileDialog = false }, onBridge = { token, expiry -> bridgeToken = token; bridgeExpiry = expiry }, onSaved = { scope.launch { refreshMyCommunityProfile() } })
-    if (activityDialog) FeedActivityDialog(client, bridgeToken, onDismiss = { activityDialog = false }, onOpenPost = { postId -> focusedPostId = postId; sort = "latest"; category = "all"; discipline = "ALL"; type = "ALL"; search = "" })
+    if (activityDialog) FeedActivityDialog(client, bridgeToken, onDismiss = { activityDialog = false }, onOpenPost = { postId -> focusedPostId = postId; sort = "latest"; category = "all"; discipline = "ALL"; type = "ALL"; search = "" }, onUnreadCount = { feedUnreadCount = it })
     if (moderationDialog && isFeedAdmin) FeedModerationDialog(client, bridgeToken, onDismiss = { moderationDialog = false; scope.launch { refresh() } })
     if (categoryAdminDialog && isFeedAdmin) FeedCategoryAdminDialog(client, bridgeToken, onDismiss = { categoryAdminDialog = false; scope.launch { refresh() } })
 
@@ -507,7 +508,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BrandIcon { Icon(Icons.Default.Newspaper, null, tint = androidx.compose.ui.graphics.Color.White) }
                 Column(Modifier.weight(1f).padding(start = 12.dp)) { Text("MEDICAL COMMUNITY", color = MedicalTeal, fontSize = 10.sp, letterSpacing = 1.1.sp, fontWeight = FontWeight.Bold); Text("Medical Feeds", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
-                IconButton(onClick = { if (bridgeToken.isNullOrBlank() || bridgeExpiry <= System.currentTimeMillis() + 15000) verifyDialog = true else activityDialog = true }) { Icon(Icons.Default.Notifications, "Community activity", tint = MedicalTeal) }
+                IconButton(onClick = { if (bridgeToken.isNullOrBlank() || bridgeExpiry <= System.currentTimeMillis() + 15000) verifyDialog = true else activityDialog = true }) { BadgedBox(badge = { if (feedUnreadCount > 0) Badge { Text(if (feedUnreadCount > 99) "99+" else feedUnreadCount.toString()) } }) { Icon(Icons.Default.Notifications, "Community activity", tint = MedicalTeal) } }
                 TextButton(onClick = { myProfileDialog = true }) { Text("My Profile", color = MedicalTeal) }
                 if (isFeedAdmin) {
                     TextButton(onClick = { if (bridgeToken.isNullOrBlank() || bridgeExpiry <= System.currentTimeMillis() + 15000) verifyDialog = true else moderationDialog = true }) { Text("Moderation", color = MedicalTeal) }
