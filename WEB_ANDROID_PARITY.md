@@ -99,5 +99,6 @@ For each web main commit: inspect changed files and feature impact, update this 
 - Polished the feed header for small-screen layouts by moving secondary actions into a horizontally scrollable action row.
 - Removed the Premium item from the Android navigation drawer/rail. Legacy upgrade/locked-material actions now navigate to Medical Feeds rather than a Premium purchase screen; legacy route references are redirected.
 - Web's old `/subscription` path also redirects to feeds; its primary nav lists Medical Feeds and no Premium entry.
+- **Additional edit parity fix:** native post editing now includes category and audience visibility (Public/Department), matching web's edit modal.
 - **Not yet verified:** final Android compilation, live backend CRUD/media uploads, and device visual inspection. Native video playback currently hands off externally; web-specific sidebar/suggested-member layout is not reproduced on the native single-column screen. Poll creation is not present on either composer; the type filter can still filter existing poll posts.
 - Production `main` remains untouched.
