@@ -100,7 +100,7 @@ import com.example.ui.theme.ProfessionalBlue
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.WarningAmber
 import androidx.compose.runtime.LaunchedEffect
-com.example.ui.components.CoursePageSkeleton
+import com.example.ui.components.CoursePageSkeleton
 
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.rememberCoroutineScope
