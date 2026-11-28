@@ -57,7 +57,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private data class FeedCategory(val slug: String, val name: String, val discipline: String = "General")
+private data class FeedCategory(val slug: String, val name: String, val discipline: String = "General", val whatsappUrl: String? = null)
 private data class FeedMedia(val url: String, val thumbnail: String?, val mediaType: String, val filename: String)
 private data class FeedPost(val id: String, val author: String, val authorProfileId: String?, val isMine: Boolean, val followingAuthor: Boolean, val department: String, val level: String, val title: String, val content: String, val category: String, val createdAt: String, val reactions: Int, val comments: Int, val media: List<FeedMedia>, val resource: String?, val featured: Boolean, val liked: Boolean, val saved: Boolean)
 
@@ -156,7 +156,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
             val catsJson = JSONObject(catsRes.getOrElse { throw it })
             val catArr = catsJson.optJSONArray("data")
             if (catArr != null) {
-                val newCats = (0 until catArr.length()).mapNotNull { i -> catArr.optJSONObject(i)?.let { FeedCategory(it.optString("slug"), it.optString("name"), it.optString("disciplineGroup", it.optString("discipline_group", "General"))) } }
+                val newCats = (0 until catArr.length()).mapNotNull { i -> catArr.optJSONObject(i)?.let { FeedCategory(it.optString("slug"), it.optString("name"), it.optString("disciplineGroup", it.optString("discipline_group", "General")), it.optString("whatsappUrl", it.optString("whatsapp_url")).takeIf { link -> link.startsWith("https://") }) } }
                 if (newCats.isNotEmpty()) categories = newCats
             }
             val payload = JSONObject().put("categorySlug", category).put("disciplineGroup", discipline).put("postType", type).put("sortBy", sort).put("searchQuery", search.trim()).put("limit", 20).put("offset", 0)
@@ -446,6 +446,9 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
         item { Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { FEED_DISCIPLINES.forEach { d -> FilterChip(discipline == d, { discipline = d }, label = { Text(d) }) } } }
         item { Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { FEED_TYPES.forEach { (key, label) -> FilterChip(type == key, { type = key }, label = { Text(label) }) } } }
         item { Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { FilterChip(category == "all", { category = "all" }, label = { Text("All categories") }); categories.forEach { c -> FilterChip(category == c.slug, { category = c.slug }, label = { Text(c.name) }) } } }
+        categories.firstOrNull { it.slug == category }?.whatsappUrl?.let { communityLink ->
+            item { OutlinedButton(onClick = { runCatching { uri.openUri(communityLink) }.onFailure { message = "Unable to open community link" } }, modifier = Modifier.fillMaxWidth()) { Text("Join category WhatsApp group") } }
+        }
         item { Text("Community feed • ${posts.size} posts", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium) }
         if (loading) {
             items(3) { FeedSkeletonCard() }
