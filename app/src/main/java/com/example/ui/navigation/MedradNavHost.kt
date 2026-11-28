@@ -506,7 +506,7 @@ fun MainAuthenticatedScaffold(
     add(Triple(ScreenRoute.COURSES, Icons.Default.School, "Courses"))
     add(Triple(ScreenRoute.SCHOLARS, Icons.Default.Search, "Discover Scholars"))
     add(Triple(ScreenRoute.FEEDS, Icons.Default.Description, "Medical Feeds"))
-    add(Triple(ScreenRoute.TUTORS, Icons.Default.Assignment, "Tutor Directory"))
+    add(Triple(ScreenRoute.TUTORS, Icons.Default.Assignment, "Tutor Booking"))
     add(Triple(ScreenRoute.AI, Icons.Default.WorkspacePremium, "Medics AI"))
     add(Triple(ScreenRoute.MATERIALS, Icons.Default.MenuBook, "Study Materials"))
     add(Triple(ScreenRoute.PROGRESS, Icons.Default.Person, "Profile"))
@@ -658,7 +658,7 @@ fun MainAuthenticatedScaffold(
                 NavPillItem(currentRoute == ScreenRoute.COURSES, Icons.Default.School, "Courses") { onNavigate(ScreenRoute.COURSES) }
                 NavPillItem(currentRoute == ScreenRoute.FEEDS, Icons.Default.Description, "Feeds") { onNavigate(ScreenRoute.FEEDS) }
                 NavPillItem(currentRoute == ScreenRoute.SCHOLARS, Icons.Default.Search, "Scholars") { onNavigate(ScreenRoute.SCHOLARS) }
-                NavPillItem(currentRoute == ScreenRoute.TUTORS, Icons.Default.Assignment, "Tutors") { onNavigate(ScreenRoute.TUTORS) }
+                NavPillItem(currentRoute == ScreenRoute.TUTORS, Icons.Default.Assignment, "Tutor Booking") { onNavigate(ScreenRoute.TUTORS) }
               }
             }
           }
