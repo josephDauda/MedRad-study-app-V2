@@ -240,9 +240,10 @@ fun TutorDirectoryScreen(client: SupabaseClient) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) { Text("Your sessions", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold); Spacer(Modifier.weight(1f)); OutlinedButton(onClick = { scope.launch { loadBookings() } }, enabled = !loadingBookings) { Icon(Icons.Default.Refresh, null, modifier = Modifier.size(16.dp)); Text("Refresh") } }
             }
+            item { Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) { listOf("ALL", "ACTIVE", "COMPLETED", "CANCELLED").forEach { f -> FilterChip(selected = bookingFilter == f, onClick = { bookingFilter = f }, label = { Text(f.lowercase().replaceFirstChar { it.uppercase() }) }) } } }
             if (loadingBookings) items(3) { BookingSkeletonCard() }
             else if (bookings.isEmpty()) item { Card { Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Default.CalendarToday, null, tint = MedicalTeal, modifier = Modifier.size(34.dp)); Text("No Tutor Bookings Yet", fontWeight = FontWeight.Bold); Text("Browse tutors and request a session.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Button(onClick = { activeTab = 0 }, modifier = Modifier.padding(top = 8.dp)) { Text("Browse Tutors") } } } }
-            else items(bookings, key = { it.optString("id") }) { b -> StudentBookingCard(b, bankLoadingId == b.optString("id"), onBank = { scope.launch { loadBankDetails(b.optString("id")) } }, onReceipt = { receiptBooking = b }, onCancel = { cancelBooking = b }) }
+            else items(filteredBookings, key = { it.optString("id") }) { b -> StudentBookingCard(b, bankLoadingId == b.optString("id"), onBank = { scope.launch { loadBankDetails(b.optString("id")) } }, onReceipt = { receiptBooking = b }, onCancel = { cancelBooking = b }) }
         }
     }
 
