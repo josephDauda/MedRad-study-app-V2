@@ -1,10 +1,12 @@
 package com.example.ui.ai
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -16,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -35,6 +38,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import android.graphics.BitmapFactory
 import android.util.Base64
+import java.util.concurrent.TimeUnit
 
 private data class AIMessage(val role: String, val text: String, val imageData: String? = null, val imageMime: String? = null)
 private enum class AIMode(val api: String, val label: String) { TUTOR("tutor", "Study tutor"), QUIZ("quiz", "Quiz maker"), SUMMARY("summarize", "Summarize notes") }
@@ -55,6 +59,12 @@ fun MedicsAIScreen(client: SupabaseClient) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(messages.size, busy) {
+        val last = messages.size + if (busy) 1 else 0
+        if (last > 0) listState.animateScrollToItem(last - 1)
+    }
 
     suspend fun send(prompt: String, retryLast: Boolean = false) {
         val clean = prompt.trim()
@@ -73,7 +83,7 @@ fun MedicsAIScreen(client: SupabaseClient) {
                     .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
                     .header("apikey", SupabaseConfig.getPublishableKey(context))
                     .header("Authorization", "Bearer $accessToken").build()
-                client.okHttpClient.newCall(req).execute().use { response ->
+                client.okHttpClient.newBuilder().callTimeout(55, TimeUnit.SECONDS).build().newCall(req).execute().use { response ->
                     val body = response.body?.string().orEmpty()
                     if (!response.isSuccessful) {
                         val msg = runCatching { JSONObject(body).optString("error") }.getOrNull().orEmpty()
@@ -108,7 +118,27 @@ fun MedicsAIScreen(client: SupabaseClient) {
                 }
             }
         }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (messages.isEmpty()) item {
+                Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = .38f)), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.primary.copy(alpha = .12f), modifier = Modifier.size(52.dp)) {
+                            Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.AutoAwesome, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp)) }
+                        }
+                        Text("What would you like to study?", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("Start with a prompt or ask your own question. Medics AI can help explain concepts, make practice quizzes and organize notes.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        AIStarterPrompts.forEachIndexed { index, prompt ->
+                            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, tonalElevation = 1.dp, modifier = Modifier.fillMaxWidth().clickable(enabled = !busy) { scope.launch { send(prompt) } }) {
+                                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(listOf("✦", "✧", "↔", "▤")[index], color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
+                                    Text(prompt, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                                    Icon(Icons.Default.Send, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             items(messages) { msg ->
                 val userMsg = msg.role == "user"
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (userMsg) Arrangement.End else Arrangement.Start) {
@@ -119,7 +149,7 @@ fun MedicsAIScreen(client: SupabaseClient) {
                                 val bitmap = remember(msg.imageData) {
                                     runCatching { BitmapFactory.decodeByteArray(Base64.decode(msg.imageData, Base64.DEFAULT), 0, Base64.decode(msg.imageData, Base64.DEFAULT).size)?.asImageBitmap() }.getOrNull()
                                 }
-                                if (bitmap != null) Image(bitmap, contentDescription = "Medics AI study illustration", modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp))
+                                if (bitmap != null) Image(bitmap, contentDescription = "Medics AI study illustration", modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp).clip(RoundedCornerShape(16.dp)))
                             }
                         }
                     }
