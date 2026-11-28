@@ -86,7 +86,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.LaunchedEffect
-com.example.ui.components.MaterialsPageSkeleton
+import com.example.ui.components.MaterialsPageSkeleton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
