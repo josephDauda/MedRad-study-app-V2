@@ -507,13 +507,13 @@ class SupabaseClient(private val context: Context) {
       val baseUrl = SupabaseConfig.getUrl(context).trimEnd('/')
       val apiKey = SupabaseConfig.getPublishableKey(context)
       val requestPayload = org.json.JSONObject(payload.toString()).put("action", action)
-      val request = Request.Builder().url("$baseUrl/functions/v1/tutor-api")
-        .post(requestPayload.toString().toRequestBody(jsonMediaType))
-        .addHeader("apikey", apiKey)
-        .addHeader("Authorization", "Bearer ${getAuthToken() ?: apiKey}")
-        .build()
-      val response = okHttpClient.newCall(request).execute()
-      val body = response.body?.string().orEmpty()
+      val (response, body) = executeWithAuthRetry { token ->
+        Request.Builder().url("$baseUrl/functions/v1/tutor-api")
+          .post(requestPayload.toString().toRequestBody(jsonMediaType))
+          .addHeader("apikey", apiKey)
+          .addHeader("Authorization", "Bearer $token")
+          .build()
+      }
       if (response.isSuccessful) Result.success(body) else Result.failure(Exception("Tutor Booking API HTTP ${response.code}: ${body.take(300)}"))
     } catch (e: Exception) { Result.failure(e) }
   }
