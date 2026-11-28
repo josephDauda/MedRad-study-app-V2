@@ -88,7 +88,7 @@ fun TutorDirectoryScreen(client: SupabaseClient) {
                 Surface(color = MedicalTeal.copy(alpha = .1f), shape = RoundedCornerShape(50.dp)) { Text("${filteredTutors.size} shown", Modifier.padding(horizontal = 10.dp, vertical = 5.dp), color = MedicalTeal, style = MaterialTheme.typography.labelMedium) }
             }
         }
-        if (loading) item { Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = MedicalTeal) } }
+        if (loading) items(3) { TutorSkeletonCard() }
         else if (error != null) item { Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) { Text(error!!, color = MaterialTheme.colorScheme.error); Button(onClick = { scope.launch { load() } }) { Text("Retry") } } }
         else if (filteredTutors.isEmpty()) item { TutorEmptyCard(query.isNotBlank() || availabilityFilter != "ALL") }
         else items(filteredTutors, key = { it.id }) { t ->
@@ -133,4 +133,23 @@ private fun TutorBrandIcon(content: @Composable () -> Unit) {
 @Composable
 private fun TutorEmptyCard(filtered: Boolean = false) {
     Card(shape = RoundedCornerShape(18.dp)) { Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Default.School, null, tint = MedicalTeal, modifier = Modifier.size(36.dp)); Text(if (filtered) "No matching tutors" else "No tutors listed yet", fontWeight = FontWeight.SemiBold); if (filtered) Text("Try changing your search or availability filter.", color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+}
+
+@Composable
+private fun TutorSkeletonCard() {
+    Card(shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .45f))) {
+        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                com.example.ui.components.SkeletonBlock(Modifier.size(58.dp), 58.dp, 29.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    com.example.ui.components.SkeletonBlock(Modifier.fillMaxWidth(.68f), 17.dp)
+                    com.example.ui.components.SkeletonBlock(Modifier.fillMaxWidth(.5f), 12.dp)
+                    com.example.ui.components.SkeletonBlock(Modifier.fillMaxWidth(.32f), 22.dp, 10.dp)
+                }
+            }
+            com.example.ui.components.SkeletonBlock(Modifier.fillMaxWidth(), 13.dp)
+            com.example.ui.components.SkeletonBlock(Modifier.fillMaxWidth(.82f), 13.dp)
+            com.example.ui.components.SkeletonBlock(Modifier.fillMaxWidth(), 56.dp, 12.dp)
+        }
+    }
 }
