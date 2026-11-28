@@ -116,6 +116,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
     var commentList by remember { mutableStateOf(listOf<JSONObject>()) }
     var commentLoading by remember { mutableStateOf(false) }
     var commentDraft by remember { mutableStateOf("") }
+    var replyToCommentId by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val uri = LocalUriHandler.current
     val context = LocalContext.current
@@ -367,14 +368,26 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
         AlertDialog(onDismissRequest = { commentTarget = null }, title = { Text("Add a comment") },
             text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Comments are connected to the shared community feed.")
-                OutlinedTextField(commentDraft, { commentDraft = it }, label = { Text("Comment") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(commentDraft, { commentDraft = it }, label = { Text(if (replyToCommentId == null) "Comment" else "Reply") }, modifier = Modifier.fillMaxWidth())
                 if (commentLoading) repeat(3) { FeedCommentSkeleton() }
                 else if (commentList.isEmpty()) Text("No comments yet. Start the discussion.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                else commentList.forEach { c -> Text(c.optString("authorName", "Scholar") + ": " + c.optString("content"), style = MaterialTheme.typography.bodySmall) }
+                else commentList.filter { it.optString("parentCommentId", it.optString("parent_comment_id")).isBlank() }.forEach { c ->
+                    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(c.optString("authorName", "Scholar") + ": " + c.optString("content"), style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = { replyToCommentId = c.optString("id"); commentDraft = "" }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text("Reply", style = MaterialTheme.typography.labelSmall) }
+                        commentList.filter { it.optString("parentCommentId", it.optString("parent_comment_id")) == c.optString("id") }.forEach { reply ->
+                            Text("↳ " + reply.optString("authorName", "Scholar") + ": " + reply.optString("content"), modifier = Modifier.padding(start = 14.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                if (replyToCommentId != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Replying to comment", color = MedicalTeal, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { replyToCommentId = null }) { Text("Cancel") }
+                }
             } },
             confirmButton = { TextButton(enabled = commentDraft.isNotBlank(), onClick = {
                 val p = commentTarget ?: return@TextButton
-                scope.launch { try { invokeAction("create_feed_comment", JSONObject().put("postId", p.id).put("content", commentDraft.trim())); commentDraft = ""; commentTarget = null } catch (e: Exception) { message = e.message } }
+                scope.launch { try { invokeAction("create_feed_comment", JSONObject().put("postId", p.id).put("content", commentDraft.trim()).put("parentCommentId", replyToCommentId)); commentDraft = ""; replyToCommentId = null; commentTarget = null } catch (e: Exception) { message = e.message } }
             }) { Text("Send") } }, dismissButton = { TextButton(onClick = { commentTarget = null }) { Text("Close") } })
     }
 
