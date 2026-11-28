@@ -98,7 +98,14 @@ fun MedicsAIScreen(client: SupabaseClient) {
                 }
             }
             if (busy) item { Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp); Text("  Medics AI is thinking…", color = MaterialTheme.colorScheme.onSurfaceVariant) } }
-            if (error != null) item { Column { Text(error!!, color = MaterialTheme.colorScheme.error); TextButton(onClick = { messages.lastOrNull { it.role == "user" }?.text?.let { p -> scope.launch { send(p) } }) { Text("Retry") } } }
+            if (error != null) item {
+                Column {
+                    Text(error!!, color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = {
+                        messages.lastOrNull { it.role == "user" }?.text?.let { p -> scope.launch { send(p) } }
+                    }) { Text("Retry") }
+                }
+            }
         }
         Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 3.dp) {
             Row(Modifier.fillMaxWidth().imePadding().padding(10.dp), verticalAlignment = Alignment.Bottom) {

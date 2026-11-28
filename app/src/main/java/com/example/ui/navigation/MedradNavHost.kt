@@ -517,7 +517,7 @@ fun MainAuthenticatedScaffold(
     add(Triple(ScreenRoute.SCHOLARS, Icons.Default.Search, "Discover Scholars"))
     add(Triple(ScreenRoute.FEEDS, Icons.Default.Description, "Medical Feeds"))
     add(Triple(ScreenRoute.TUTORS, Icons.Default.Assignment, "Tutor Directory"))
-    add(Triple(ScreenRoute.AI, Icons.Default.AutoAwesome, "Medics AI"))
+    add(Triple(ScreenRoute.AI, Icons.Default.WorkspacePremium, "Medics AI"))
     add(Triple(ScreenRoute.MATERIALS, Icons.Default.MenuBook, "Study Materials"))
     add(Triple(ScreenRoute.PROGRESS, Icons.Default.Person, "Profile"))
     add(Triple(ScreenRoute.SUBSCRIPTION, Icons.Default.WorkspacePremium, "Premium"))
