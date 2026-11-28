@@ -1,0 +1,91 @@
+package com.example.ui.feeds
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import org.json.JSONArray
+import com.example.data.supabase.SupabaseClient
+
+@Composable
+fun CommunityMembersDialog(client: SupabaseClient, bridgeToken: String?, onDismiss: () -> Unit, onFollow: (String) -> Unit) {
+    var query by remember { mutableStateOf("") }
+    var members by remember { mutableStateOf(listOf<JSONObject>()) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var selected by remember { mutableStateOf<JSONObject?>(null) }
+    var profile by remember { mutableStateOf<JSONObject?>(null) }
+    var profileLoading by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    suspend fun loadMembers(search: String) {
+        loading = true; error = null
+        try {
+            val result = client.medicalFeedsRequest("list_community_members", JSONObject().put("searchQuery", search.trim()).put("department", "ALL").put("academicLevel", "ALL").put("sortBy", "suggested").put("limit", 40).put("offset", 0), bridgeToken)
+            val json = JSONObject(result.getOrElse { throw it })
+            if (!json.optBoolean("ok")) throw IllegalStateException(json.optString("error", "Unable to load scholars"))
+            val data = json.optJSONObject("data") ?: JSONObject()
+            val arr = data.optJSONArray("members") ?: JSONArray()
+            members = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+        } catch (e: Exception) { error = e.message ?: "Unable to load community members" }
+        finally { loading = false }
+    }
+    suspend fun loadProfile(id: String) {
+        profileLoading = true; profile = null
+        try {
+            val result = client.medicalFeedsRequest("get_community_member_profile", JSONObject().put("profileId", id), bridgeToken)
+            val json = JSONObject(result.getOrElse { throw it })
+            if (!json.optBoolean("ok")) throw IllegalStateException(json.optString("error", "Unable to open scholar profile"))
+            profile = json.optJSONObject("data")?.optJSONObject("member")
+        } catch (e: Exception) { error = e.message ?: "Unable to load profile" }
+        finally { profileLoading = false }
+    }
+    LaunchedEffect(query) { kotlinx.coroutines.delay(350); loadMembers(query) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (selected == null) "Community Scholars" else "Scholar Profile") },
+        text = {
+            Column(Modifier.fillMaxWidth().heightIn(max = 540.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (selected == null) {
+                    OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Search scholars") })
+                    Text("Registered Medics Study Hub members", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (loading) repeat(4) { FeedCommentSkeleton() }
+                    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    if (!loading && members.isEmpty() && error == null) Text("No scholars found. Try a different search.")
+                    members.forEach { m ->
+                        Card(onClick = { selected = m; scope.launch { loadProfile(m.optString("id")) } }) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(m.optString("displayName", m.optString("display_name", "Scholar")), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                                Text(listOf(m.optString("department"), m.optString("academicLevel", m.optString("academic_level"))).filter { it.isNotBlank() }.joinToString(" • "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("${m.optInt("followerCount", m.optInt("follower_count"))} followers • ${m.optInt("postCount", m.optInt("post_count"))} posts", style = MaterialTheme.typography.labelSmall)
+                                if (!m.optBoolean("isSelf")) TextButton(onClick = { onFollow(m.optString("id")) }) { Text(if (m.optBoolean("viewerFollows", m.optBoolean("viewer_follows"))) "Following" else "Follow") }
+                            }
+                        }
+                    }
+                } else {
+                    TextButton(onClick = { selected = null; profile = null; error = null }) { Text("← Back to directory") }
+                    if (profileLoading) repeat(3) { FeedCommentSkeleton() }
+                    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    val p = profile ?: selected
+                    if (p != null) {
+                        Text(p.optString("displayName", p.optString("display_name", "Scholar")), style = MaterialTheme.typography.titleLarge)
+                        Text(listOf(p.optString("department"), p.optString("academicLevel", p.optString("academic_level"))).filter { it.isNotBlank() }.joinToString(" • "))
+                        p.optString("specialization").takeIf { it.isNotBlank() }?.let { Text("Specialty: $it") }
+                        p.optString("bio").takeIf { it.isNotBlank() }?.let { Text(it) }
+                        p.optString("academicInterests", p.optString("academic_interests")).takeIf { it.isNotBlank() }?.let { Text("Interests: $it") }
+                        Text("${p.optInt("followerCount", p.optInt("follower_count"))} followers • ${p.optInt("followingCount", p.optInt("following_count"))} following • ${p.optInt("postCount", p.optInt("post_count"))} posts")
+                        if (!p.optBoolean("isSelf")) TextButton(onClick = { onFollow(p.optString("id")) }) { Text(if (p.optBoolean("viewerFollows", p.optBoolean("viewer_follows"))) "Following" else "Follow scholar") }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+    )
+}
