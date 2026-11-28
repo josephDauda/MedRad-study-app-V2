@@ -229,8 +229,8 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
         } else refresh()
     }
 
-    if (membersDialog) CommunityMembersDialog(client, bridgeToken, onDismiss = { membersDialog = false }, onFollow = { profileId -> scope.launch { try { invokeAction("toggle_follow_author", JSONObject().put("targetProfileId", profileId)) } catch (e: Exception) { message = e.message } } })
-    if (myProfileDialog) MyCommunityProfileDialog(client, bridgeToken, onDismiss = { myProfileDialog = false }, onBridge = { token, expiry -> bridgeToken = token; bridgeExpiry = expiry })
+    if (membersDialog) CommunityMembersDialog(client, bridgeToken, onDismiss = { membersDialog = false }, onFollow = { profileId -> invokeAction("toggle_follow_author", JSONObject().put("targetProfileId", profileId)) })
+    if (myProfileDialog) MyCommunityProfileDialog(client, bridgeToken, onDismiss = { myProfileDialog = false }, onBridge = { token, expiry -> bridgeToken = token; bridgeExpiry = expiry }, onSaved = { scope.launch { refreshMyCommunityProfile() } })
     if (activityDialog) FeedActivityDialog(client, bridgeToken, onDismiss = { activityDialog = false }, onOpenPost = { postId -> focusedPostId = postId; sort = "latest"; category = "all"; discipline = "ALL"; type = "ALL"; search = "" })
 
     if (verifyDialog) {
