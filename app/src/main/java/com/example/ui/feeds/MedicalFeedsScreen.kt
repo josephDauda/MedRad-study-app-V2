@@ -283,17 +283,23 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
     }
 
     if (composer) {
-        var title by remember { mutableStateOf("") }
-        var content by remember { mutableStateOf("") }
-        var resource by remember { mutableStateOf("") }
-        var tags by remember { mutableStateOf("") }
-        var postCategory by remember { mutableStateOf(categories.firstOrNull()?.slug ?: "general") }
+        val draftKey = "medical_feed_draft_${client.getUserId() ?: "guest"}"
+        val draftPrefs = remember { context.getSharedPreferences("medical_feed_drafts", android.content.Context.MODE_PRIVATE) }
+        val restoredDraft = remember { runCatching { JSONObject(draftPrefs.getString(draftKey, "{}") ?: "{}") }.getOrElse { JSONObject() } }
+        var title by remember { mutableStateOf(restoredDraft.optString("title")) }
+        var content by remember { mutableStateOf(restoredDraft.optString("content")) }
+        var resource by remember { mutableStateOf(restoredDraft.optString("resource")) }
+        var tags by remember { mutableStateOf(restoredDraft.optString("tags")) }
+        var postCategory by remember { mutableStateOf(restoredDraft.optString("category", categories.firstOrNull()?.slug ?: "general")) }
         var kind by remember { mutableStateOf("TEXT") }
         var busy by remember { mutableStateOf(false) }
         var publishError by remember { mutableStateOf<String?>(null) }
         var attachmentUri by remember { mutableStateOf<Uri?>(null) }
         var attachmentKind by remember { mutableStateOf("") }
         var attachmentName by remember { mutableStateOf("") }
+        LaunchedEffect(title, content, resource, tags, postCategory, kind) {
+            if (!busy) draftPrefs.edit().putString(draftKey, JSONObject().put("title", title).put("content", content).put("resource", resource).put("tags", tags).put("category", postCategory).put("kind", kind).toString()).apply()
+        }
         val imageVideoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { picked ->
             if (picked != null) { attachmentUri = picked; attachmentKind = if ((context.contentResolver.getType(picked) ?: "").startsWith("video/")) "video" else "image"; attachmentName = picked.lastPathSegment?.substringAfterLast('/') ?: "Selected media" }
         }
@@ -348,7 +354,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
                             val mediaItem = uploadComposerAttachment(client, context, bridgeToken, attachmentUri!!, attachmentKind)
                             body.put("media", JSONArray().put(mediaItem))
                         }
-                        invokeAction("create_feed_post", body); composer = false
+                        invokeAction("create_feed_post", body); draftPrefs.edit().remove(draftKey).apply(); composer = false
                     } catch (e: Exception) { publishError = e.message ?: "Publishing failed" }
                     finally { busy = false }
                 }
@@ -454,9 +460,12 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
                         ) {
                             Icon(if (post.saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder, "Save", tint = if (post.saved) MedicalTeal else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        IconButton(onClick = { runCatching { uri.openUri("https://medradstudyweb.vercel.app/community/feeds?post=${post.id}") } }) {
-                            Icon(Icons.Default.Share, "Share")
-                        }
+                        IconButton(onClick = {
+                            val shareUrl = "https://medradstudyweb.vercel.app/community/feeds?post=${post.id}"
+                            val shareText = (post.title.takeIf { it.isNotBlank() }?.plus("\n") ?: "") + post.content.take(220) + "\n\n" + shareUrl
+                            val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, shareText); putExtra(android.content.Intent.EXTRA_TITLE, "Medical Feeds") }
+                            runCatching { context.startActivity(android.content.Intent.createChooser(sendIntent, "Share community post")) }.onFailure { message = "Unable to open sharing options" }
+                        }) { Icon(Icons.Default.Share, "Share") }
                     }
                     Text(formatDate(post.createdAt), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                 }
