@@ -57,3 +57,15 @@ For each web main commit: inspect changed files and feature impact, update this 
 - This is read-only directory behavior; no booking writes or backend/schema changes were introduced.
 - Commits: `5f2cb5c` (initial UI), `78b9254` (syntax correction), `a2fcab2` (filters connected), `7938775` (filtered list/empty state).
 - Android CI run `46181331167` is still in progress for an earlier commit in this batch; a later push should trigger another verification run.
+
+
+## Update — Medical Feeds parity pass (2026-11-28)
+- Added locally saved composer drafts (title/content/resource/hashtags/category/type) and restoration on reopening; attachment bytes are not persisted.
+- Added Android share chooser for posts, video open/play handoff, category-specific WhatsApp links.
+- Added threaded replies, comment edit/delete/report, and paginated comment loading.
+- Added community member directory with search, profile detail, follower/following list views, and recent post previews.
+- Added community activity notifications with mark-read and post-focused feed navigation.
+- Commits: `0af0c52`, `c833554`, `c26fcad`, `3622095`, `dc4b690`, `50b9004`, `dbe009b`, `5476243`, `ba3de5f`, `fc7c510`, `c6c2eac`, `bf3efa5`, `a8a73c7`, `c208bd1`, `06c9668`, `94780c8`.
+- Build verification: PR workflow `46182320910` is queued for this branch update; do not mark verified until it completes.
+- Remaining parity work: profile editing/avatar/cover support, proper media viewer, category/post feature controls for admins, suggested scholars UX, more robust notification/error states, and test the entire feed on device.
+- No Supabase schema changes or production merges.
