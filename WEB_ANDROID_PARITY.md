@@ -57,3 +57,10 @@ For each web main commit: inspect changed files and feature impact, update this 
 - This is read-only directory behavior; no booking writes or backend/schema changes were introduced.
 - Commits: `5f2cb5c` (initial UI), `78b9254` (syntax correction), `a2fcab2` (filters connected), `7938775` (filtered list/empty state).
 - Android CI run `46181331167` is still in progress for an earlier commit in this batch; a later push should trigger another verification run.
+
+
+## Update — Discover Scholars directory refinement (2026-11-28)
+- Added department and academic-level filters derived from live directory data; chips horizontally scroll on small screens.
+- Search now also matches profile bios. Empty-state guidance covers filter/search combinations.
+- Replaced spinner-only loading with three card skeletons, preserving refresh/retry and read-only Supabase query behavior.
+- Commit: `1e96900`. No backend writes/schema changes.
