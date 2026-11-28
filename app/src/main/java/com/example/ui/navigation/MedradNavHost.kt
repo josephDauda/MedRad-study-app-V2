@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Dashboard
@@ -507,7 +508,7 @@ fun MainAuthenticatedScaffold(
     add(Triple(ScreenRoute.SCHOLARS, Icons.Default.Search, "Discover Scholars"))
     add(Triple(ScreenRoute.FEEDS, Icons.Default.Description, "Medical Feeds"))
     add(Triple(ScreenRoute.TUTORS, Icons.Default.Assignment, "Tutor Booking"))
-    add(Triple(ScreenRoute.AI, Icons.Default.WorkspacePremium, "Medics AI"))
+    add(Triple(ScreenRoute.AI, Icons.Default.AutoAwesome, "Medics AI"))
     add(Triple(ScreenRoute.MATERIALS, Icons.Default.MenuBook, "Study Materials"))
     add(Triple(ScreenRoute.PROGRESS, Icons.Default.Person, "Profile"))
     add(Triple(ScreenRoute.NOTIFICATIONS, Icons.Default.Notifications, "Notifications"))
