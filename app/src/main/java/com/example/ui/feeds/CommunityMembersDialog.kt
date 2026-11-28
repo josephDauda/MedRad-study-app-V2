@@ -14,7 +14,7 @@ import org.json.JSONArray
 import com.example.data.supabase.SupabaseClient
 
 @Composable
-fun CommunityMembersDialog(client: SupabaseClient, bridgeToken: String?, onDismiss: () -> Unit, onFollow: (String) -> Unit) {
+fun CommunityMembersDialog(client: SupabaseClient, bridgeToken: String?, onDismiss: () -> Unit, onFollow: suspend (String) -> Unit) {
     var query by remember { mutableStateOf("") }
     var members by remember { mutableStateOf(listOf<JSONObject>()) }
     var loading by remember { mutableStateOf(false) }
@@ -87,7 +87,7 @@ fun CommunityMembersDialog(client: SupabaseClient, bridgeToken: String?, onDismi
                                 Text(m.optString("displayName", m.optString("display_name", "Scholar")), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                                 Text(listOf(m.optString("department"), m.optString("academicLevel", m.optString("academic_level"))).filter { it.isNotBlank() }.joinToString(" • "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text("${m.optInt("followerCount", m.optInt("follower_count"))} followers • ${m.optInt("postCount", m.optInt("post_count"))} posts", style = MaterialTheme.typography.labelSmall)
-                                if (!m.optBoolean("isSelf")) TextButton(onClick = { onFollow(m.optString("id")) }) { Text(if (m.optBoolean("viewerFollows", m.optBoolean("viewer_follows"))) "Following" else "Follow") }
+                                if (!m.optBoolean("isSelf")) TextButton(onClick = { scope.launch { onFollow(m.optString("id")); loadMembers(query) } }) { Text(if (m.optBoolean("viewerFollows", m.optBoolean("viewer_follows"))) "Following" else "Follow") }
                             }
                         }
                     }
@@ -112,7 +112,7 @@ fun CommunityMembersDialog(client: SupabaseClient, bridgeToken: String?, onDismi
                             if (connectionsLoading) repeat(2) { FeedCommentSkeleton() }
                             connections.forEach { member -> Text(member.optString("displayName", member.optString("display_name", "Scholar")) + " • " + member.optString("department"), style = MaterialTheme.typography.bodySmall) }
                         }
-                        if (!p.optBoolean("isSelf")) TextButton(onClick = { onFollow(p.optString("id")) }) { Text(if (p.optBoolean("viewerFollows", p.optBoolean("viewer_follows"))) "Following" else "Follow scholar") }
+                        if (!p.optBoolean("isSelf")) TextButton(onClick = { scope.launch { onFollow(p.optString("id")); loadProfile(p.optString("id")) } }) { Text(if (p.optBoolean("viewerFollows", p.optBoolean("viewer_follows"))) "Following" else "Follow scholar") }
                         Text("Recent community posts", style = MaterialTheme.typography.titleMedium)
                         if (postsLoading) repeat(2) { FeedCommentSkeleton() }
                         if (!postsLoading && memberPosts.isEmpty()) Text("No posts shared yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
