@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.geometry.Offset
@@ -109,6 +110,8 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
     var pendingAction by remember { mutableStateOf<Pair<String, JSONObject>?>(null) }
     var composer by remember { mutableStateOf(false) }
     var membersDialog by remember { mutableStateOf(false) }
+    var activityDialog by remember { mutableStateOf(false) }
+    var focusedPostId by remember { mutableStateOf("") }
     var editingPost by remember { mutableStateOf<FeedPost?>(null) }
     var deletingPost by remember { mutableStateOf<FeedPost?>(null) }
     var reportingPost by remember { mutableStateOf<FeedPost?>(null) }
@@ -159,7 +162,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
                 val newCats = (0 until catArr.length()).mapNotNull { i -> catArr.optJSONObject(i)?.let { FeedCategory(it.optString("slug"), it.optString("name"), it.optString("disciplineGroup", it.optString("discipline_group", "General")), it.optString("whatsappUrl", it.optString("whatsapp_url")).takeIf { link -> link.startsWith("https://") }) } }
                 if (newCats.isNotEmpty()) categories = newCats
             }
-            val payload = JSONObject().put("categorySlug", category).put("disciplineGroup", discipline).put("postType", type).put("sortBy", sort).put("searchQuery", search.trim()).put("limit", 20).put("offset", 0)
+            val payload = JSONObject().put("categorySlug", category).put("disciplineGroup", discipline).put("postType", type).put("sortBy", sort).put("searchQuery", search.trim()).put("postId", focusedPostId).put("limit", 20).put("offset", 0)
             val result = client.medicalFeedsRequest("list_feed_posts", payload, bridgeToken.takeIf { bridgeExpiry > System.currentTimeMillis() })
             val json = JSONObject(result.getOrElse { throw it })
             if (!json.optBoolean("ok")) throw IllegalStateException(json.optString("error", "Feed service returned an error"))
@@ -176,7 +179,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
         if (loadingMore || loading || !hasMore) return
         loadingMore = true
         try {
-            val payload = JSONObject().put("categorySlug", category).put("disciplineGroup", discipline).put("postType", type).put("sortBy", sort).put("searchQuery", search.trim()).put("limit", 20).put("offset", nextOffset)
+            val payload = JSONObject().put("categorySlug", category).put("disciplineGroup", discipline).put("postType", type).put("sortBy", sort).put("searchQuery", search.trim()).put("postId", focusedPostId).put("limit", 20).put("offset", nextOffset)
             val result = client.medicalFeedsRequest("list_feed_posts", payload, bridgeToken.takeIf { bridgeExpiry > System.currentTimeMillis() })
             val json = JSONObject(result.getOrElse { throw it })
             if (!json.optBoolean("ok")) throw IllegalStateException(json.optString("error", "Could not load more posts"))
@@ -203,7 +206,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
         refresh()
     }
 
-    LaunchedEffect(category, discipline, type, sort, search) {
+    LaunchedEffect(category, discipline, type, sort, search, focusedPostId) {
         if ((sort == "following" || sort == "saved") && (bridgeToken.isNullOrBlank() || bridgeExpiry <= System.currentTimeMillis() + 15000)) {
             loading = false
             verifyDialog = true
@@ -211,6 +214,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
     }
 
     if (membersDialog) CommunityMembersDialog(client, bridgeToken, onDismiss = { membersDialog = false }, onFollow = { profileId -> scope.launch { try { invokeAction("toggle_follow_author", JSONObject().put("targetProfileId", profileId)) } catch (e: Exception) { message = e.message } } })
+    if (activityDialog) FeedActivityDialog(client, bridgeToken, onDismiss = { activityDialog = false }, onOpenPost = { postId -> focusedPostId = postId; sort = "latest"; category = "all"; discipline = "ALL"; type = "ALL"; search = "" })
 
     if (verifyDialog) {
         var email by remember { mutableStateOf("") }
@@ -432,6 +436,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BrandIcon { Icon(Icons.Default.Newspaper, null, tint = androidx.compose.ui.graphics.Color.White) }
                 Column(Modifier.weight(1f).padding(start = 12.dp)) { Text("MEDICAL COMMUNITY", color = MedicalTeal, fontSize = 10.sp, letterSpacing = 1.1.sp, fontWeight = FontWeight.Bold); Text("Medical Feeds", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
+                IconButton(onClick = { activityDialog = true }) { Icon(Icons.Default.Notifications, "Community activity", tint = MedicalTeal) }
                 TextButton(onClick = { membersDialog = true }) { Text("Scholars", color = MedicalTeal) }
                 IconButton(onClick = { scope.launch { refresh() } }, enabled = !loading) { Icon(Icons.Default.Refresh, "Refresh", tint = MedicalTeal) }
             }
@@ -449,7 +454,8 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
         categories.firstOrNull { it.slug == category }?.whatsappUrl?.let { communityLink ->
             item { OutlinedButton(onClick = { runCatching { uri.openUri(communityLink) }.onFailure { message = "Unable to open community link" } }, modifier = Modifier.fillMaxWidth()) { Text("Join category WhatsApp group") } }
         }
-        item { Text("Community feed • ${posts.size} posts", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium) }
+        item { if (focusedPostId.isNotBlank()) TextButton(onClick = { focusedPostId = "" }) { Text("← Back to full feed") } }
+        item { Text(if (focusedPostId.isNotBlank()) "Shared post • ${posts.size} result" else "Community feed • ${posts.size} posts", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium) }
         if (loading) {
             items(3) { FeedSkeletonCard() }
         }
