@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -115,6 +116,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
     var myProfileDialog by remember { mutableStateOf(false) }
     var activityDialog by remember { mutableStateOf(false) }
     var focusedPostId by remember { mutableStateOf("") }
+    var imagePreviewUrl by remember { mutableStateOf<String?>(null) }
     var isFeedAdmin by remember { mutableStateOf(false) }
     var editingPost by remember { mutableStateOf<FeedPost?>(null) }
     var deletingPost by remember { mutableStateOf<FeedPost?>(null) }
@@ -230,6 +232,11 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
         } else refresh()
     }
 
+    imagePreviewUrl?.let { preview ->
+        AlertDialog(onDismissRequest = { imagePreviewUrl = null }, title = { Text("Image preview") },
+            text = { AsyncImage(model = preview, contentDescription = "Full image preview", modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp)) },
+            confirmButton = { TextButton(onClick = { imagePreviewUrl = null }) { Text("Close") } })
+    }
     if (membersDialog) CommunityMembersDialog(client, bridgeToken, initialProfileId = selectedCommunityProfileId, onDismiss = { membersDialog = false; selectedCommunityProfileId = null }, onFollow = { profileId -> invokeAction("toggle_follow_author", JSONObject().put("targetProfileId", profileId)) })
     if (myProfileDialog) MyCommunityProfileDialog(client, bridgeToken, onDismiss = { myProfileDialog = false }, onBridge = { token, expiry -> bridgeToken = token; bridgeExpiry = expiry }, onSaved = { scope.launch { refreshMyCommunityProfile() } })
     if (activityDialog) FeedActivityDialog(client, bridgeToken, onDismiss = { activityDialog = false }, onOpenPost = { postId -> focusedPostId = postId; sort = "latest"; category = "all"; discipline = "ALL"; type = "ALL"; search = "" })
@@ -539,7 +546,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
                     if (post.title.isNotBlank()) Text(post.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                     if (post.content.isNotBlank()) Text(post.content, style = MaterialTheme.typography.bodyMedium, lineHeight = 21.sp)
                     if (post.hashtags.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) { post.hashtags.forEach { tag -> Surface(color = MedicalTeal.copy(alpha = .08f), shape = RoundedCornerShape(8.dp)) { Text("#$tag", Modifier.padding(horizontal = 7.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall, color = MedicalTeal) } } }
-                    post.media.forEach { m -> if (m.mediaType == "document") Card(shape = RoundedCornerShape(13.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) { Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.PictureAsPdf, null, tint = MedicalTeal, modifier = Modifier.size(30.dp)); Column(Modifier.weight(1f).padding(horizontal = 8.dp)) { Text(m.filename.ifBlank { "Study document" }, fontWeight = FontWeight.SemiBold, maxLines = 2); Text("PDF / document", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall) }; TextButton(onClick = { uri.openUri(m.url) }) { Text("Open") } } } else { AsyncImage(model = m.thumbnail ?: m.url, contentDescription = if(m.mediaType == "video") "Video attachment thumbnail" else "Post image", modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp).clip(RoundedCornerShape(13.dp))); if (m.mediaType == "video") OutlinedButton(onClick = { runCatching { uri.openUri(m.url) }.onFailure { message = "Unable to open video" }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.PlayArrow, null); Text("Play video") } } }
+                    post.media.forEach { m -> if (m.mediaType == "document") Card(shape = RoundedCornerShape(13.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) { Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.PictureAsPdf, null, tint = MedicalTeal, modifier = Modifier.size(30.dp)); Column(Modifier.weight(1f).padding(horizontal = 8.dp)) { Text(m.filename.ifBlank { "Study document" }, fontWeight = FontWeight.SemiBold, maxLines = 2); Text("PDF / document", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall) }; TextButton(onClick = { uri.openUri(m.url) }) { Text("Open") } } } else { AsyncImage(model = m.thumbnail ?: m.url, contentDescription = if(m.mediaType == "video") "Video attachment thumbnail" else "Post image", modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp).clip(RoundedCornerShape(13.dp)).clickable { if (m.mediaType == "image") imagePreviewUrl = m.url }); if (m.mediaType == "video") OutlinedButton(onClick = { runCatching { uri.openUri(m.url) }.onFailure { message = "Unable to open video" }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.PlayArrow, null); Text("Play video") } } }
                     post.resource?.let { link -> OutlinedButton(onClick = { uri.openUri(link) }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Link, null); Spacer(Modifier.width(5.dp)); Text("Open attached resource") } }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f))
                     Row(verticalAlignment = Alignment.CenterVertically) {
