@@ -243,8 +243,8 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
     if (membersDialog) CommunityMembersDialog(client, bridgeToken, initialProfileId = selectedCommunityProfileId, onDismiss = { membersDialog = false; selectedCommunityProfileId = null }, onFollow = { profileId -> invokeAction("toggle_follow_author", JSONObject().put("targetProfileId", profileId)) })
     if (myProfileDialog) MyCommunityProfileDialog(client, bridgeToken, onDismiss = { myProfileDialog = false }, onBridge = { token, expiry -> bridgeToken = token; bridgeExpiry = expiry }, onSaved = { scope.launch { refreshMyCommunityProfile() } })
     if (activityDialog) FeedActivityDialog(client, bridgeToken, onDismiss = { activityDialog = false }, onOpenPost = { postId -> focusedPostId = postId; sort = "latest"; category = "all"; discipline = "ALL"; type = "ALL"; search = "" })
-    if (moderationDialog && isFeedAdmin) FeedModerationDialog(client, bridgeToken, onDismiss = { moderationDialog = false })
-    if (categoryAdminDialog && isFeedAdmin) FeedCategoryAdminDialog(client, bridgeToken, onDismiss = { categoryAdminDialog = false })
+    if (moderationDialog && isFeedAdmin) FeedModerationDialog(client, bridgeToken, onDismiss = { moderationDialog = false; scope.launch { refresh() } })
+    if (categoryAdminDialog && isFeedAdmin) FeedCategoryAdminDialog(client, bridgeToken, onDismiss = { categoryAdminDialog = false; scope.launch { refresh() } })
 
     if (verifyDialog) {
         var email by remember { mutableStateOf("") }
