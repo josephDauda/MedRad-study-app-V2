@@ -85,6 +85,8 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.LaunchedEffect
+com.example.ui.components.MaterialsPageSkeleton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,6 +97,9 @@ fun StudyMaterialsScreen(
   onNavigateBack: () -> Unit,
   onNavigateToSubscription: () -> Unit
 ) {
+  var showInitialSkeleton by remember { mutableStateOf(true) }
+  LaunchedEffect(Unit) { kotlinx.coroutines.delay(650); showInitialSkeleton = false }
+
   val context = LocalContext.current
   val coroutineScope = rememberCoroutineScope()
   val isSyncing by (cloudSyncManager?.isSyncing ?: remember { MutableStateFlow(false) }).collectAsState()
@@ -201,11 +206,15 @@ fun StudyMaterialsScreen(
         coroutineScope.launch {
           cloudSyncManager?.pullLatestFromCloud()
         }
-      },
+            }
+},
       modifier = Modifier
         .fillMaxSize()
         .padding(innerPadding)
     ) {
+      if (showInitialSkeleton && allMaterials.isEmpty()) {
+        MaterialsPageSkeleton()
+      } else {
       Column(
         modifier = Modifier
           .fillMaxSize()
