@@ -14,7 +14,7 @@ import org.json.JSONArray
 import com.example.data.supabase.SupabaseClient
 
 @Composable
-fun CommunityMembersDialog(client: SupabaseClient, bridgeToken: String?, onDismiss: () -> Unit, onFollow: suspend (String) -> Unit) {
+fun CommunityMembersDialog(client: SupabaseClient, bridgeToken: String?, initialProfileId: String? = null, onDismiss: () -> Unit, onFollow: suspend (String) -> Unit) {
     var query by remember { mutableStateOf("") }
     var members by remember { mutableStateOf(listOf<JSONObject>()) }
     var loading by remember { mutableStateOf(false) }
@@ -68,7 +68,8 @@ fun CommunityMembersDialog(client: SupabaseClient, bridgeToken: String?, onDismi
         } catch (e: Exception) { error = e.message ?: "Unable to load connections" }
         finally { connectionsLoading = false }
     }
-    LaunchedEffect(query) { kotlinx.coroutines.delay(350); loadMembers(query) }
+    LaunchedEffect(query) { kotlinx.coroutines.delay(350); if (selected == null) loadMembers(query) }
+    LaunchedEffect(initialProfileId) { if (!initialProfileId.isNullOrBlank()) { selected = JSONObject().put("id", initialProfileId); loadProfile(initialProfileId) } }
 
     AlertDialog(
         onDismissRequest = onDismiss,
