@@ -202,11 +202,12 @@ fun StudyMaterialsScreen(
   ) { innerPadding ->
     PullToRefreshBox(
       isRefreshing = isSyncing,
-            onRefresh = {
+      onRefresh = {
         coroutineScope.launch {
           cloudSyncManager?.pullLatestFromCloud()
         }
-      },modifier = Modifier
+      },
+      modifier = Modifier
         .fillMaxSize()
         .padding(innerPadding)
     ) {
@@ -228,7 +229,7 @@ fun StudyMaterialsScreen(
         placeholder = { Text("Search lecture notes, handouts, past questions...") },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
         singleLine = true,
-        modifier = Modifier.fillMaxWidth().testTag("materials_search_input"),
+      modifier = Modifier.fillMaxWidth().testTag("materials_search_input"),
         shape = RoundedCornerShape(12.dp)
       )
 
@@ -237,7 +238,7 @@ fun StudyMaterialsScreen(
       // Academic Level Filter Chips (Students & Admins can switch levels to access materials)
       LazyRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier.fillMaxWidth()
+      modifier = Modifier.fillMaxWidth()
       ) {
         items(levelOptions) { lvl ->
           FilterChip(
@@ -260,7 +261,7 @@ fun StudyMaterialsScreen(
       // Course Filter Chips (All Courses, RAD 101, PHY 101, BIO 101)
       LazyRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth()
+      modifier = Modifier.fillMaxWidth()
       ) {
         item {
           FilterChip(
@@ -291,7 +292,7 @@ fun StudyMaterialsScreen(
       // Content Category Chips (Lecture Note, Handout, etc.)
       LazyRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth()
+      modifier = Modifier.fillMaxWidth()
       ) {
         items(categories) { category ->
           FilterChip(
@@ -334,7 +335,8 @@ fun StudyMaterialsScreen(
                 modifier = Modifier.fillMaxWidth().padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
               ) {
-                Icon(Icons.Default.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(36.dp))
+                Icon(Icons.Default.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.size(36.dp))
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                   text = "No study materials match your filter criteria.",
@@ -407,7 +409,7 @@ fun StudyMaterialsScreen(
             Text(
               text = if (mat.isPremium) "PREMIUM ARCHIVE" else "DEPARTMENTAL STUDY NOTE",
               style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 9.sp),
-              modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+      modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
             )
           }
 
@@ -463,14 +465,15 @@ fun StudyMaterialsScreen(
                 Toast.makeText(context, "Unable to open link", Toast.LENGTH_SHORT).show()
               }
             },
-            modifier = Modifier.fillMaxWidth().height(46.dp),
+      modifier = Modifier.fillMaxWidth().height(46.dp),
             colors = ButtonDefaults.buttonColors(
               containerColor = MaterialTheme.colorScheme.secondary,
               contentColor = MaterialTheme.colorScheme.onSecondary
             ),
             shape = RoundedCornerShape(10.dp)
           ) {
-            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null,
+      modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Text("Open Attached Resource / Drive")
           }
@@ -480,7 +483,7 @@ fun StudyMaterialsScreen(
 
         Button(
           onClick = { viewingMaterial = null },
-          modifier = Modifier.fillMaxWidth().height(48.dp),
+      modifier = Modifier.fillMaxWidth().height(48.dp),
           colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary
@@ -500,7 +503,8 @@ fun StudyMaterialsScreen(
     AlertDialog(
       onDismissRequest = { showLockedDialog = false },
       icon = {
-        Icon(Icons.Default.Lock, contentDescription = null, tint = WarningAmber, modifier = Modifier.size(36.dp))
+        Icon(Icons.Default.Lock, contentDescription = null, tint = WarningAmber,
+      modifier = Modifier.size(36.dp))
       },
       title = {
         Text("Premium Study Material", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
@@ -523,7 +527,8 @@ fun StudyMaterialsScreen(
           ),
           shape = RoundedCornerShape(8.dp)
         ) {
-          Icon(Icons.Default.WorkspacePremium, contentDescription = null, modifier = Modifier.size(16.dp))
+          Icon(Icons.Default.WorkspacePremium, contentDescription = null,
+      modifier = Modifier.size(16.dp))
           Spacer(modifier = Modifier.width(6.dp))
           Text("View Premium Plans")
         }
@@ -573,7 +578,7 @@ fun MaterialCard(
           imageVector = if (isLocked) Icons.Default.Lock else Icons.Default.Description,
           contentDescription = null,
           tint = if (material.isPremium) WarningAmber else ProfessionalBlue,
-          modifier = Modifier.size(22.dp)
+      modifier = Modifier.size(22.dp)
         )
       }
 
@@ -592,7 +597,7 @@ fun MaterialCard(
               text = courseCode,
               style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
               color = MaterialTheme.colorScheme.onPrimaryContainer,
-              modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+      modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
             )
           }
 
@@ -611,7 +616,7 @@ fun MaterialCard(
                 text = "PREMIUM",
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
                 color = Color(0xFF92400E),
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+      modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
               )
             }
           }
@@ -637,9 +642,10 @@ fun MaterialCard(
           Spacer(modifier = Modifier.height(4.dp))
           Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.clickable { onOpenExternal() }
+      modifier = Modifier.clickable { onOpenExternal() }
           ) {
-            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = ProfessionalBlue, modifier = Modifier.size(14.dp))
+            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = ProfessionalBlue,
+      modifier = Modifier.size(14.dp))
             Spacer(modifier = Modifier.width(4.dp))
             Text(
               text = "Attached Cloud Link / Drive",
