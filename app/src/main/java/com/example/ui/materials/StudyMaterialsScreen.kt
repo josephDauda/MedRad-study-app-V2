@@ -202,13 +202,11 @@ fun StudyMaterialsScreen(
   ) { innerPadding ->
     PullToRefreshBox(
       isRefreshing = isSyncing,
-      onRefresh = {
+            onRefresh = {
         coroutineScope.launch {
           cloudSyncManager?.pullLatestFromCloud()
         }
-            }
-},
-      modifier = Modifier
+      },modifier = Modifier
         .fillMaxSize()
         .padding(innerPadding)
     ) {
@@ -379,6 +377,7 @@ fun StudyMaterialsScreen(
         }
       }
     }
+      }
     }
   }
 
