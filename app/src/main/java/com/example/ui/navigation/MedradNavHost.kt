@@ -95,6 +95,7 @@ import com.example.R
 import com.example.data.MedradAppContainer
 import com.example.data.local.entity.ExamEntity
 import com.example.data.local.entity.UserEntity
+import com.example.ui.ai.MedicsAIScreen
 import com.example.ui.about.AboutAppScreen
 import com.example.ui.about.TermsAndPrivacyScreen
 import com.example.ui.admin.AdminDashboardScreen
@@ -143,7 +144,8 @@ enum class ScreenRoute {
   NOTIFICATIONS,
   SCHOLARS,
   FEEDS,
-  TUTORS
+  TUTORS,
+  AI
 }
 
 @Composable
@@ -468,6 +470,7 @@ fun MedradNavHost(
                 ScreenRoute.SCHOLARS -> DiscoverScholarsScreen(container.cloudSyncManager.supabaseClient)
                 ScreenRoute.FEEDS -> MedicalFeedsScreen(container.cloudSyncManager.supabaseClient)
                 ScreenRoute.TUTORS -> TutorDirectoryScreen(container.cloudSyncManager.supabaseClient)
+                ScreenRoute.AI -> MedicsAIScreen(container.cloudSyncManager.supabaseClient)
                 ScreenRoute.NOTIFICATIONS -> NotificationsScreen(
                   user = user,
                   notificationRepository = container.notificationRepository,
@@ -514,6 +517,7 @@ fun MainAuthenticatedScaffold(
     add(Triple(ScreenRoute.SCHOLARS, Icons.Default.Search, "Discover Scholars"))
     add(Triple(ScreenRoute.FEEDS, Icons.Default.Description, "Medical Feeds"))
     add(Triple(ScreenRoute.TUTORS, Icons.Default.Assignment, "Tutor Directory"))
+    add(Triple(ScreenRoute.AI, Icons.Default.AutoAwesome, "Medics AI"))
     add(Triple(ScreenRoute.MATERIALS, Icons.Default.MenuBook, "Study Materials"))
     add(Triple(ScreenRoute.PROGRESS, Icons.Default.Person, "Profile"))
     add(Triple(ScreenRoute.SUBSCRIPTION, Icons.Default.WorkspacePremium, "Premium"))
