@@ -108,6 +108,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
     var verifyDialog by remember { mutableStateOf(false) }
     var pendingAction by remember { mutableStateOf<Pair<String, JSONObject>?>(null) }
     var composer by remember { mutableStateOf(false) }
+    var membersDialog by remember { mutableStateOf(false) }
     var editingPost by remember { mutableStateOf<FeedPost?>(null) }
     var deletingPost by remember { mutableStateOf<FeedPost?>(null) }
     var reportingPost by remember { mutableStateOf<FeedPost?>(null) }
@@ -208,6 +209,8 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
             verifyDialog = true
         } else refresh()
     }
+
+    if (membersDialog) CommunityMembersDialog(client, bridgeToken, onDismiss = { membersDialog = false }, onFollow = { profileId -> scope.launch { try { invokeAction("toggle_follow_author", JSONObject().put("targetProfileId", profileId)) } catch (e: Exception) { message = e.message } } })
 
     if (verifyDialog) {
         var email by remember { mutableStateOf("") }
@@ -429,6 +432,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BrandIcon { Icon(Icons.Default.Newspaper, null, tint = androidx.compose.ui.graphics.Color.White) }
                 Column(Modifier.weight(1f).padding(start = 12.dp)) { Text("MEDICAL COMMUNITY", color = MedicalTeal, fontSize = 10.sp, letterSpacing = 1.1.sp, fontWeight = FontWeight.Bold); Text("Medical Feeds", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
+                TextButton(onClick = { membersDialog = true }) { Text("Scholars", color = MedicalTeal) }
                 IconButton(onClick = { scope.launch { refresh() } }, enabled = !loading) { Icon(Icons.Default.Refresh, "Refresh", tint = MedicalTeal) }
             }
             Text("Share knowledge, discover resources and connect with scholars.", color = MaterialTheme.colorScheme.onSurfaceVariant)
