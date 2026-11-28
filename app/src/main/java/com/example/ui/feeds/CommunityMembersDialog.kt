@@ -24,6 +24,9 @@ fun CommunityMembersDialog(client: SupabaseClient, bridgeToken: String?, onDismi
     var profileLoading by remember { mutableStateOf(false) }
     var memberPosts by remember { mutableStateOf(listOf<JSONObject>()) }
     var postsLoading by remember { mutableStateOf(false) }
+    var connections by remember { mutableStateOf(listOf<JSONObject>()) }
+    var connectionsLoading by remember { mutableStateOf(false) }
+    var connectionType by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
     suspend fun loadMembers(search: String) {
@@ -53,6 +56,17 @@ fun CommunityMembersDialog(client: SupabaseClient, bridgeToken: String?, onDismi
             postsLoading = false
         } catch (e: Exception) { error = e.message ?: "Unable to load profile" }
         finally { profileLoading = false; postsLoading = false }
+    }
+    suspend fun loadConnections(id: String, direction: String) {
+        connectionType = direction; connectionsLoading = true; connections = emptyList()
+        try {
+            val res = client.medicalFeedsRequest("list_member_connections", JSONObject().put("profileId", id).put("direction", direction).put("limit", 30).put("offset", 0), bridgeToken)
+            val json = JSONObject(res.getOrElse { throw it })
+            if (!json.optBoolean("ok")) throw IllegalStateException(json.optString("error", "Unable to load connections"))
+            val arr = json.optJSONObject("data")?.optJSONArray("members") ?: JSONArray()
+            connections = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+        } catch (e: Exception) { error = e.message ?: "Unable to load connections" }
+        finally { connectionsLoading = false }
     }
     LaunchedEffect(query) { kotlinx.coroutines.delay(350); loadMembers(query) }
 
@@ -89,6 +103,15 @@ fun CommunityMembersDialog(client: SupabaseClient, bridgeToken: String?, onDismi
                         p.optString("bio").takeIf { it.isNotBlank() }?.let { Text(it) }
                         p.optString("academicInterests", p.optString("academic_interests")).takeIf { it.isNotBlank() }?.let { Text("Interests: $it") }
                         Text("${p.optInt("followerCount", p.optInt("follower_count"))} followers • ${p.optInt("followingCount", p.optInt("following_count"))} following • ${p.optInt("postCount", p.optInt("post_count"))} posts")
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            TextButton(onClick = { scope.launch { loadConnections(p.optString("id"), "followers") } }) { Text("Followers") }
+                            TextButton(onClick = { scope.launch { loadConnections(p.optString("id"), "following") } }) { Text("Following") }
+                        }
+                        if (connectionType.isNotBlank()) {
+                            Text("${connectionType.replaceFirstChar { it.uppercase() }}", style = MaterialTheme.typography.titleSmall)
+                            if (connectionsLoading) repeat(2) { FeedCommentSkeleton() }
+                            connections.forEach { member -> Text(member.optString("displayName", member.optString("display_name", "Scholar")) + " • " + member.optString("department"), style = MaterialTheme.typography.bodySmall) }
+                        }
                         if (!p.optBoolean("isSelf")) TextButton(onClick = { onFollow(p.optString("id")) }) { Text(if (p.optBoolean("viewerFollows", p.optBoolean("viewer_follows"))) "Following" else "Follow scholar") }
                         Text("Recent community posts", style = MaterialTheme.typography.titleMedium)
                         if (postsLoading) repeat(2) { FeedCommentSkeleton() }
