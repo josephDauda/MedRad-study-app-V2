@@ -47,7 +47,7 @@ fun FeedModerationDialog(client: SupabaseClient, bridgeToken: String?, onDismiss
                     Text("Status: " + r.optString("status", "OPEN"), style = MaterialTheme.typography.labelSmall)
                     if (busyId == r.optString("id")) LinearProgressIndicator(Modifier.fillMaxWidth())
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        listOf("MARK_REVIEWED", "DISMISS", "REMOVE_CONTENT").forEach { action ->
+                        listOf("MARK_REVIEWED", "DISMISS", "REMOVE_CONTENT", if (r.optBoolean("targetAuthorSuspended", r.optBoolean("target_author_suspended"))) "UNSUSPEND_AUTHOR" else "SUSPEND_AUTHOR").forEach { action ->
                             TextButton(enabled = busyId.isBlank(), onClick = {
                                 busyId = r.optString("id")
                                 scope.launch {
