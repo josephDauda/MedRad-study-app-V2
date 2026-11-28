@@ -388,42 +388,34 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
             dismissButton = { TextButton(onClick = { reportingCommentId = null }) { Text("Cancel") } })
     }
     if (commentTarget != null) {
-        AlertDialog(onDismissRequest = { commentTarget = null }, title = { Text("Add a comment") },
-            text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Comments are connected to the shared community feed.")
-                OutlinedTextField(commentDraft, { commentDraft = it }, label = { Text(if (replyToCommentId == null) "Comment" else "Reply") }, modifier = Modifier.fillMaxWidth())
+        AlertDialog(onDismissRequest = { commentTarget = null }, title = { Text("Comments & replies") },
+            text = { Column(Modifier.heightIn(max = 500.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Join the discussion on this post.")
+                OutlinedTextField(commentDraft, { commentDraft = it }, label = { Text(if (replyToCommentId == null) "Write a comment" else "Write a reply") }, modifier = Modifier.fillMaxWidth())
+                if (replyToCommentId != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Replying to a comment", color = MedicalTeal, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { replyToCommentId = null }) { Text("Cancel") }
+                }
                 if (commentLoading) repeat(3) { FeedCommentSkeleton() }
                 else if (commentList.isEmpty()) Text("No comments yet. Start the discussion.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                if (!commentLoading && commentHasMore) TextButton(onClick = {
-                    val p = commentTarget ?: return@TextButton
-                    commentLoading = true
-                    scope.launch { try {
-                        val res = client.medicalFeedsRequest("list_feed_comments", JSONObject().put("postId", p.id).put("limit", 20).put("offset", commentNextOffset), bridgeToken)
-                        val json = JSONObject(res.getOrElse { throw it })
-                        if (!json.optBoolean("ok")) throw IllegalStateException(json.optString("error", "Unable to load more comments"))
-                        val data = json.optJSONObject("data") ?: JSONObject()
-                        val arr = data.optJSONArray("comments") ?: JSONArray()
-                        val extra = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
-                        commentList = (commentList + extra).distinctBy { it.optString("id") }
-                        commentHasMore = data.optBoolean("hasMore", false)
-                        commentNextOffset = data.optInt("nextOffset", commentNextOffset + extra.size)
-                    } catch (e: Exception) { message = e.message } finally { commentLoading = false } }
-                }) { Text("Load more comments") }
-                else commentList.filter { it.optString("parentCommentId", it.optString("parent_comment_id")).isBlank() }.forEach { c ->
+                else commentList.filter { it.optString("parentCommentId", it.optString("parent_comment_id")).isBlank() }.forEach { item ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (editingCommentId == c.optString("id")) {
+                        if (editingCommentId == item.optString("id")) {
                             OutlinedTextField(editingCommentText, { editingCommentText = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Edit comment") })
-                            Row { TextButton(onClick = { scope.launch { try { invokeAction("update_feed_comment", JSONObject().put("commentId", editingCommentId).put("content", editingCommentText.trim())); commentList = commentList.map { item -> if (item.optString("id") == editingCommentId) JSONObject(item.toString()).put("content", editingCommentText.trim()) else item }; editingCommentId = null } catch (e: Exception) { message = e.message } } }, enabled = editingCommentText.isNotBlank()) { Text("Save") }; TextButton(onClick = { editingCommentId = null }) { Text("Cancel") } }
-                        } else Text(c.optString("authorName", "Scholar") + ": " + c.optString("content"), style = MaterialTheme.typography.bodySmall)
-                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            TextButton(onClick = { replyToCommentId = c.optString("id"); commentDraft = "" }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text("Reply", style = MaterialTheme.typography.labelSmall) }
-                            if (c.optBoolean("isMine")) {
-                                TextButton(onClick = { editingCommentId = c.optString("id"); editingCommentText = c.optString("content") }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text("Edit", style = MaterialTheme.typography.labelSmall) }
-                                TextButton(onClick = { deletingCommentId = c.optString("id") }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text("Delete", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error) }
+                            Row {
+                                TextButton(onClick = { scope.launch { try { invokeAction("update_feed_comment", JSONObject().put("commentId", editingCommentId).put("content", editingCommentText.trim())); commentList = commentList.map { old -> if (old.optString("id") == editingCommentId) JSONObject(old.toString()).put("content", editingCommentText.trim()) else old }; editingCommentId = null } catch (e: Exception) { message = e.message } } }, enabled = editingCommentText.isNotBlank()) { Text("Save") }
+                                TextButton(onClick = { editingCommentId = null }) { Text("Cancel") }
                             }
-                            TextButton(onClick = { reportingCommentId = c.optString("id") }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text("Report", style = MaterialTheme.typography.labelSmall) }
+                        } else Text(item.optString("authorName", "Scholar") + ": " + item.optString("content"), style = MaterialTheme.typography.bodySmall)
+                        Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                            TextButton(onClick = { replyToCommentId = item.optString("id"); commentDraft = "" }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) { Text("Reply", style = MaterialTheme.typography.labelSmall) }
+                            if (item.optBoolean("isMine")) {
+                                TextButton(onClick = { editingCommentId = item.optString("id"); editingCommentText = item.optString("content") }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) { Text("Edit", style = MaterialTheme.typography.labelSmall) }
+                                TextButton(onClick = { deletingCommentId = item.optString("id") }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) { Text("Delete", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error) }
+                            }
+                            TextButton(onClick = { reportingCommentId = item.optString("id") }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) { Text("Report", style = MaterialTheme.typography.labelSmall) }
                         }
-                        commentList.filter { it.optString("parentCommentId", it.optString("parent_comment_id")) == c.optString("id") }.forEach { reply ->
+                        commentList.filter { it.optString("parentCommentId", it.optString("parent_comment_id")) == item.optString("id") }.forEach { reply ->
                             Column(Modifier.padding(start = 14.dp)) {
                                 Text("↳ " + reply.optString("authorName", "Scholar") + ": " + reply.optString("content"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Row {
@@ -437,10 +429,21 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
                         }
                     }
                 }
-                if (replyToCommentId != null) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Replying to comment", color = MedicalTeal, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { replyToCommentId = null }) { Text("Cancel") }
-                }
+                if (!commentLoading && commentHasMore) TextButton(onClick = {
+                    val post = commentTarget ?: return@TextButton
+                    commentLoading = true
+                    scope.launch { try {
+                        val res = client.medicalFeedsRequest("list_feed_comments", JSONObject().put("postId", post.id).put("limit", 20).put("offset", commentNextOffset), bridgeToken)
+                        val json = JSONObject(res.getOrElse { throw it })
+                        if (!json.optBoolean("ok")) throw IllegalStateException(json.optString("error", "Unable to load more comments"))
+                        val data = json.optJSONObject("data") ?: JSONObject()
+                        val arr = data.optJSONArray("comments") ?: JSONArray()
+                        val extra = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+                        commentList = (commentList + extra).distinctBy { it.optString("id") }
+                        commentHasMore = data.optBoolean("hasMore", false)
+                        commentNextOffset = data.optInt("nextOffset", commentNextOffset + extra.size)
+                    } catch (e: Exception) { message = e.message } finally { commentLoading = false } }
+                }) { Text("Load more comments") }
             } },
             confirmButton = { TextButton(enabled = commentDraft.isNotBlank(), onClick = {
                 val p = commentTarget ?: return@TextButton
