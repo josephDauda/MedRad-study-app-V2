@@ -133,3 +133,11 @@ For each web main commit: inspect changed files and feature impact, update this 
 - Fixed retry behavior so a failed last user prompt is retried without duplicating that user turn in the request history. Clear-chat now empties the conversation cleanly and is disabled during a request.
 - Remaining: richer web Markdown parity (tables, fenced code, links/quotes), authenticated live AI endpoint verification, request timeout UX, and device QA.
 - CI is pending for this new UI commit; previous branch-head Android build passed before this change.
+
+
+## Medics AI completion pass — 2026-11-28
+- Polished the native Medics AI screen with clearer mode descriptions, improved conversation layout, responsive message widths, copy-answer action, confirm-before-clear, and retry feedback.
+- Preserved authenticated requests to the existing `medrad-ai` Edge Function; no Gemini keys or service-role credentials are stored in Android, and no backend/schema changes were made.
+- Supports Study Tutor, Quiz Maker, Summarize Notes, starter prompts, explicit question-bank retrieval prompt, 12-message request context, 6,000-character input cap, response skeletons, and generated study illustration display with response MIME metadata.
+- AI chats are session-only and are not persisted to user accounts. Clinical-use disclaimer remains visible; use for education, not diagnosis/treatment.
+- Current commit: `e6c45c5`; Android CI workflow run `46193713757` is queued for verification. Do not mark build pass until completed. Live endpoint behavior and on-device UX still require real-account QA.
