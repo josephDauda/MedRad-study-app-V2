@@ -125,3 +125,11 @@ For each web main commit: inspect changed files and feature impact, update this 
 - Remaining tutor work: native Admin tutor management (assignment/activation/suspension/removal and booking oversight) and authenticated live-backend/device QA. The successful CI build does not verify real Supabase action behavior or UI on-device.
 - Medics AI is already present in Android (Tutor/Quiz/Summarize, authenticated Edge API, generated illustration display, formatted response rendering). The next parity pass should audit against web and improve only verified gaps.
 - Production `main` and Supabase schema/data remain untouched; branch and draft PR only.
+
+
+## Medics AI native parity pass — 2026-11-28
+- Confirmed native Medics AI already calls the deployed `medrad-ai` Edge Function with the user's Supabase JWT; the existing Tutor/Quiz/Summarize modes and generated illustration rendering remain in place.
+- Added web-parity empty-chat starter prompts and mode-specific input placeholder text; clarified mode labels and multidisciplinary header.
+- Fixed retry behavior so a failed last user prompt is retried without duplicating that user turn in the request history. Clear-chat now empties the conversation cleanly and is disabled during a request.
+- Remaining: richer web Markdown parity (tables, fenced code, links/quotes), authenticated live AI endpoint verification, request timeout UX, and device QA.
+- CI is pending for this new UI commit; previous branch-head Android build passed before this change.
