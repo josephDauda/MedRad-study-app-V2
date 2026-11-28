@@ -117,7 +117,7 @@ fun TutorWorkspaceScreen(client: SupabaseClient) {
                 OutlinedTextField(bio,{bio=it},label={Text("Tutor bio")},minLines=3,modifier=Modifier.fillMaxWidth())
                 OutlinedTextField(hours,{hours=it.filter(Char::isDigit).take(2)},label={Text("Available hours daily (1–24)")},singleLine=true,modifier=Modifier.fillMaxWidth())
                 Row(horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.CenterVertically) { Text("Availability"); listOf("AVAILABLE","BUSY","UNAVAILABLE").forEach { s -> FilterChip(selected=availability==s,onClick={availability=s},label={Text(s.lowercase().replaceFirstChar{it.uppercase()})}) } }
-                Button(onClick={scope.launch{saveProfile()}},enabled=!busy && name.isNotBlank() && degree.isNotBlank() && specialties.isNotBlank() && bio.isNotBlank() && (hours.toIntOrNull() in 1..24),modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Save,null); Text(if(busy) "Saving…" else "Save Tutor Profile") }
+                Button(onClick={scope.launch{saveProfile()}},enabled=!busy && name.isNotBlank() && degree.isNotBlank() && specialties.isNotBlank() && bio.isNotBlank() && (hours.toIntOrNull()?.let { it in 1..24 } == true),modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Save,null); Text(if(busy) "Saving…" else "Save Tutor Profile") }
                 Text("Listing status: ${profile?.optString("listing_status")?.replace('_',' ') ?: "—"} • Admin activation may be required.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
             } }
             Card(shape=RoundedCornerShape(18.dp)) { Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
