@@ -56,10 +56,10 @@ fun MedicsAIScreen(client: SupabaseClient) {
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
-    suspend fun send(prompt: String) {
+    suspend fun send(prompt: String, retryLast: Boolean = false) {
         val clean = prompt.trim()
         if (clean.isEmpty() || busy) return
-        val history = messages + AIMessage("user", clean)
+        val base = if (retryLast && messages.lastOrNull()?.role == "user" && messages.last().text == clean) messages.dropLast(1) else messages\n        val history = base + AIMessage("user", clean)
         messages = history
         input = ""; error = null; busy = true
         try {
