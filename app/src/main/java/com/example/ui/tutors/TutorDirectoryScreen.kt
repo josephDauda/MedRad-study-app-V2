@@ -136,7 +136,7 @@ fun TutorDirectoryScreen(client: SupabaseClient) {
             val payload = JSONObject().put("tutorProfileId", tutor.id).put("courseCode", course.trim()).put("topic", topic.trim()).put("hours", hours).put("preferredDate", date).put("preferredTime", time.trim()).put("preferredLocation", location.trim()).put("notes", notes.trim())
             val envelope = request("student_create_booking", payload)
             val data = envelope.optJSONObject("data") ?: JSONObject()
-            notice = "Booking created successfully. Total fee: ₦${data.optInt("total_fee", hours*TUTOR_RATE)}. Check My Bookings for transfer details."
+            notice = null
             bookTutor = null
             activeTab = 1
             loadBookings()
