@@ -143,8 +143,7 @@ fun TutorDirectoryScreen(client: SupabaseClient) {
             bookTutor = null
             activeTab = 1
             loadBookings()
-            bankBookingId = data.optString("id").takeIf { it.isNotBlank() }
-            if (bankBookingId != null) loadBankDetails(bankBookingId!!)
+            notice = "Booking request submitted. Open My Bookings to view payment details."
         } catch (e: Exception) { notice = e.message ?: "Unable to create booking." }
         finally { actionBusy = false }
     }
@@ -332,3 +331,5 @@ private fun StudentBookingCard(b: JSONObject, bankBusy: Boolean, onBank: ()->Uni
 @Composable private fun BookingSkeletonCard() { Card(shape=RoundedCornerShape(18.dp)) { Column(Modifier.fillMaxWidth().padding(15.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) { SkeletonBlock(Modifier.fillMaxWidth(.7f),18.dp); SkeletonBlock(Modifier.fillMaxWidth(.9f),12.dp); SkeletonBlock(Modifier.fillMaxWidth(.5f),12.dp); SkeletonBlock(Modifier.fillMaxWidth(),34.dp) } } }
 @Composable private fun TutorBrandIcon(content: @Composable () -> Unit) { Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(AcademicNavy,MedicalTeal))),contentAlignment=Alignment.Center){content()} }
 @Composable private fun TutorEmptyCard(filtered:Boolean=false) { Card(shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally){Icon(Icons.Default.School,null,tint=MedicalTeal,modifier=Modifier.size(36.dp));Text(if(filtered) "No matching tutors" else "No tutors listed yet",fontWeight=FontWeight.SemiBold);if(filtered)Text("Try changing your search or availability filter.",color=MaterialTheme.colorScheme.onSurfaceVariant)}} }
+
+@Composable private fun TutorSkeletonCard() { Card(shape=RoundedCornerShape(18.dp)) { Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement=Arrangement.spacedBy(9.dp)) { Row(verticalAlignment=Alignment.CenterVertically) { SkeletonBlock(Modifier.size(54.dp),54.dp); Column(Modifier.weight(1f).padding(start=10.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) { SkeletonBlock(Modifier.fillMaxWidth(.65f),16.dp); SkeletonBlock(Modifier.fillMaxWidth(.85f),12.dp) } }; SkeletonBlock(Modifier.fillMaxWidth(),12.dp); SkeletonBlock(Modifier.fillMaxWidth(.7f),12.dp); SkeletonBlock(Modifier.fillMaxWidth(),36.dp) } } }
