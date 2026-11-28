@@ -1650,6 +1650,12 @@ class AdminViewModel(
     }
   }
 
+  fun tutorAdminRequest(action: String, payload: org.json.JSONObject = org.json.JSONObject(), onResult: (Result<String>) -> Unit = {}) {
+    viewModelScope.launch {
+      onResult(adminRepository.tutorAdminRequest(action, payload))
+    }
+  }
+
   fun getSupabaseProjectId(): String = cloudSyncManager?.getSupabaseProjectId() ?: "zvmiquntlxmiotlfpumc"
   fun getSupabaseUrl(): String = cloudSyncManager?.getSupabaseUrl() ?: "https://zvmiquntlxmiotlfpumc.supabase.co"
   fun getSupabaseKey(): String = cloudSyncManager?.getSupabaseKey() ?: ""
