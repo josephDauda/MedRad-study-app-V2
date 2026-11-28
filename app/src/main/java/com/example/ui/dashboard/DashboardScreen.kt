@@ -94,6 +94,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+com.example.ui.components.DashboardPageSkeleton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -109,6 +110,9 @@ fun DashboardScreen(
   onNavigateToNotifications: () -> Unit = {},
   onStartPracticeAdvanced: (courseId: Long, questionCount: Int, customTitle: String?, customCode: String?, questionIds: List<Long>) -> Unit = { id, _, _, _, _ -> onStartPractice(id) }
 ) {
+  var showInitialSkeleton by remember { mutableStateOf(true) }
+  LaunchedEffect(Unit) { kotlinx.coroutines.delay(650); showInitialSkeleton = false }
+
   LaunchedEffect(user.id, user.level) {
     dashboardViewModel.loadDashboard(user)
   }
@@ -358,9 +362,13 @@ fun DashboardScreen(
   ) {
     PullToRefreshBox(
       isRefreshing = isSyncing,
-      onRefresh = { dashboardViewModel.syncWithCloud(user) {} },
+      onRefresh = { dashboardViewModel.syncWithCloud(user) {}       }
+},
       modifier = Modifier.fillMaxSize()
     ) {
+      if (showInitialSkeleton && recentAttempts.isEmpty() && announcements.isEmpty() && activeExams.isEmpty()) {
+        DashboardPageSkeleton()
+      } else {
       Column(
         modifier = Modifier
           .fillMaxSize()
