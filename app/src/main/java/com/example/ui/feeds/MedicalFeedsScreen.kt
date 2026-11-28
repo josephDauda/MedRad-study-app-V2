@@ -62,7 +62,7 @@ import java.util.Locale
 private data class FeedCategory(val slug: String, val name: String, val discipline: String = "General", val whatsappUrl: String? = null)
 private data class FeedMedia(val url: String, val thumbnail: String?, val mediaType: String, val filename: String)
 private data class PendingFeedAttachment(val uri: Uri, val kind: String, val name: String)
-private data class FeedPost(val id: String, val author: String, val authorProfileId: String?, val isMine: Boolean, val followingAuthor: Boolean, val department: String, val level: String, val title: String, val content: String, val category: String, val hashtags: List<String>, val createdAt: String, val reactions: Int, val comments: Int, val media: List<FeedMedia>, val resource: String?, val featured: Boolean, val liked: Boolean, val saved: Boolean)
+private data class FeedPost(val id: String, val author: String, val authorAvatarUrl: String?, val authorProfileId: String?, val isMine: Boolean, val followingAuthor: Boolean, val department: String, val level: String, val title: String, val content: String, val category: String, val hashtags: List<String>, val createdAt: String, val reactions: Int, val comments: Int, val media: List<FeedMedia>, val resource: String?, val featured: Boolean, val liked: Boolean, val saved: Boolean)
 
 
 private suspend fun uploadComposerAttachment(client: SupabaseClient, context: android.content.Context, bridgeToken: String?, uri: Uri, kind: String): JSONObject {
@@ -147,6 +147,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
         }
         return FeedPost(
             p.optString("id"), p.optString("authorName", p.optString("author_name")).ifBlank { "Scholar" },
+            p.optString("authorAvatarUrl", p.optString("author_avatar_url")).takeIf { it.startsWith("https://") },
             p.optString("authorProfileId", p.optString("author_profile_id")).takeIf { it.isNotBlank() },
             p.optBoolean("isMine", p.optBoolean("is_mine")), p.optBoolean("viewerFollowsAuthor", p.optBoolean("viewer_follows_author")),
             p.optString("authorDepartment", p.optString("author_department")), p.optString("authorLevel", p.optString("author_level")),
@@ -533,7 +534,7 @@ fun MedicalFeedsScreen(client: SupabaseClient) {
             Card(shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f)), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(1.dp)) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(shape = CircleShape, color = MedicalTeal.copy(alpha = .12f), modifier = Modifier.size(42.dp)) { Box(contentAlignment = Alignment.Center) { Text(post.author.split(" ").take(2).mapNotNull { it.firstOrNull() }.joinToString("").uppercase().take(2), fontWeight = FontWeight.Bold, color = MedicalTeal) } }
+                        Surface(shape = CircleShape, color = MedicalTeal.copy(alpha = .12f), modifier = Modifier.size(42.dp)) { if (post.authorAvatarUrl != null) AsyncImage(model = post.authorAvatarUrl, contentDescription = "Author avatar", modifier = Modifier.size(42.dp).clip(CircleShape)) else Box(contentAlignment = Alignment.Center) { Text(post.author.split(" ").take(2).mapNotNull { it.firstOrNull() }.joinToString("").uppercase().take(2), fontWeight = FontWeight.Bold, color = MedicalTeal) } }
                         Column(Modifier.weight(1f).padding(start = 10.dp)) {
                             TextButton(onClick = { if (!post.authorProfileId.isNullOrBlank()) { selectedCommunityProfileId = post.authorProfileId; membersDialog = true } }, contentPadding = PaddingValues(0.dp), enabled = !post.authorProfileId.isNullOrBlank()) { Text(post.author, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) }
                             Text(listOf(post.department, post.level).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { "MedRad community" }, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
