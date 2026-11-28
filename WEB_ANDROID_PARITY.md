@@ -21,10 +21,10 @@ Audit date: 2026-11-28
 | Dashboard | Existing | Compare latest web widgets/cards |
 | Courses/CBT | Existing | Topic exam, course filters, library and results audit |
 | Materials | Existing | Reader, format, downloads/links audit |
-| Medical Feeds | Read-only screen | Create/media, likes, comments, saves, follows, activity, reports, post detail, tabs/filters |
+| Medical Feeds | Advanced native feed integrated | Verify parity details and feed activity/profile surfaces; web-only admin moderation audit |
 | Discover Scholars | Basic directory/search | Profile detail, follow/connection, editing, verified-user parity |
 | Tutors | Read-only directory | Profiles, booking, payment receipt, booking status/history/cancel, tutor workspace/onboarding/admin |
-| Medics AI | Basic chat modes | Rich Markdown, generated-image rendering, structured responses, fuller web parity |
+| Medics AI | Tutor/Quiz/Summarize, authenticated Edge API, generated image display | Rich Markdown formatting added; verify build and further structured-response parity |
 | Notifications | Existing | Social feed activity and activity read state |
 | Creative Studio | Missing | Templates, editor, customization, export/save |
 | Admin | Existing console | Feed moderation, categories/reports, tutor/booking management and web-only controls |
@@ -43,3 +43,9 @@ For each web main commit: inspect changed files and feature impact, update this 
 - Added authenticated feed API bridge, composer and attachment upload, feed pagination, follow controls, edit/delete/report actions, attachment previews, and animated skeletons.
 - The source branch had a passing Android build (`46123001494`); integrated build verification is running (`46180734314`).
 - Production `main` remains untouched. Integration is limited to the parity branch.
+
+## Update — Medics AI rendering batch (2026-11-28)
+- Added in-chat display for backend-generated study illustrations (Base64 image payload decoded to bitmap) in commit `8ed93e3`.
+- Added formatted response rendering for headings, bullet/numbered lines, and bold emphasis in commits `7865161` then syntax/escaping correction `5305333`.
+- Latest Android CI run for `5305333` queued: `46181168288`. Do not mark build passed until CI completes.
+- Medical Feeds screen audit confirms native actions for sorting (For You/Latest/Trending/Following/Saved), disciplines/type filters, post creation/media, reactions, comments, bookmarks, follow, edit/delete/report, and pagination. Verify remaining activity/member profile/admin parity separately.
